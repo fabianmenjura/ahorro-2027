@@ -1,0 +1,14 @@
+{
+  "name": "ahorro-2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Planilla de ahorro diario 2027: GitHub Pages + Supabase, sin build.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve@14 . -l 5173"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

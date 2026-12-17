@@ -1,0 +1,272 @@
+/* Planilla de ahorro 2027. Sin framework: los colores salen solo de estas variables. */
+:root {
+  --green-900: #1b4332;
+  --green-700: #2d6a4f;
+  --green-100: #e3f1ea;
+  --bg: #f2f8f5;
+  --surface: #fff;
+  --border: #d8ebe2;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --gold: #b45309;
+  --gold-bg: #fffbeb;
+  --gold-border: #fde68a;
+  --good: #047857;
+  --bad: #b91c1c;
+  --bad-bg: #fef2f2;
+  --radius: 14px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+h1, h2, h3 { margin: 0; }
+code { font-family: var(--mono); font-size: 0.9em; }
+[hidden] { display: none !important; }
+
+/* ── Cabecera ── */
+.top { background: var(--green-900); color: #fff; }
+.top__inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.top__title { font-size: 1.25rem; }
+.top__sub { margin: 2px 0 0; font-size: 0.85rem; color: color-mix(in srgb, #fff 75%, transparent); }
+.top__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.top__user { font-size: 0.8rem; opacity: 0.8; }
+
+.page { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+.loading { color: var(--muted); }
+
+/* ── Botones ── */
+.btn {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn--primary { background: var(--green-900); color: #fff; }
+.btn--primary:hover { background: var(--green-700); }
+.btn--ghost { background: color-mix(in srgb, #fff 12%, transparent); color: #fff; }
+.btn--ghost:hover { background: color-mix(in srgb, #fff 22%, transparent); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.btn:focus-visible, .chip:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--green-700) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* ── Paneles de entrar / configurar ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.narrow { max-width: 440px; margin: 40px auto; }
+.panel h2 { font-size: 1.2rem; margin-bottom: 8px; }
+.login { display: grid; gap: 8px; margin-top: 16px; }
+.login label { font-size: 0.85rem; font-weight: 600; }
+.login input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.hint { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+
+/* ── Indicadores ── */
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card__label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green-700);
+  font-weight: 700;
+}
+.card__value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 6px 0;
+  color: var(--green-900);
+}
+.card__value small { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.card__value[data-tone='good'] { color: var(--good); }
+.card__value[data-tone='bad'] { color: var(--bad); }
+.card__sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
+.card__sub strong { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.bar { height: 8px; background: var(--green-100); border-radius: 99px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--green-700); border-radius: 99px; transition: width 0.3s; }
+
+.rate { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.rate input { flex: 1; accent-color: var(--green-900); }
+.rate output { font-family: var(--mono); font-weight: 700; color: var(--green-900); white-space: nowrap; }
+
+/* ── Vistas y meses ── */
+.views { display: flex; gap: 4px; margin: 24px 0 12px; border-bottom: 1px solid var(--border); }
+.views__tab {
+  padding: 10px 14px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.views__tab[aria-current='page'] { color: var(--green-900); border-color: var(--green-900); }
+
+.months { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.months__tab {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 99px;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.months__tab[aria-current='page'] { background: var(--green-900); color: #fff; border-color: var(--green-900); }
+
+.month-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 10px;
+}
+.month-head h2 { font-size: 1.15rem; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] { background: var(--green-900); color: #fff; border-color: var(--green-900); }
+
+/* ── Tabla de días ── */
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.days { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.days th, .days td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.days thead th {
+  background: var(--bg);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--green-900);
+}
+.days tbody th { font-weight: 600; }
+.days .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.days .center { text-align: center; }
+.days .muted { color: var(--muted); }
+.days tr:last-child > * { border-bottom: 0; }
+.days tr.is-strong { background: var(--gold-bg); }
+.days tr.is-done { background: color-mix(in srgb, var(--green-100) 60%, var(--surface)); }
+.days tr.is-today th { box-shadow: inset 4px 0 0 var(--green-700); }
+.star { color: var(--gold); }
+
+.days input.money, .days input.note {
+  font: inherit;
+  width: 100%;
+  min-width: 110px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.days input.money { text-align: right; font-family: var(--mono); max-width: 130px; }
+.days input.note { min-width: 160px; }
+.days input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--green-900); cursor: pointer; }
+.empty { padding: 20px; text-align: center; color: var(--muted); margin: 0; }
+
+/* ── Trimestres ── */
+.quarters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.section-title { font-size: 1rem; margin: 24px 0 10px; }
+.month-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.mbar { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mbar__track { position: relative; width: 100%; max-width: 34px; height: 160px; }
+.mbar__plan, .mbar__real { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 6px 6px 2px 2px; }
+.mbar__plan { background: var(--green-100); }
+.mbar__real { background: var(--green-700); left: 6px; right: 6px; }
+.mbar__label { font-size: 0.72rem; color: var(--muted); }
+
+/* ── Aviso ── */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--green-900);
+  color: #fff;
+  font-size: 0.875rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.15);
+  max-width: calc(100% - 32px);
+}
+.toast[data-kind='error'] { background: var(--bad); }
+
+/* ── Celular: se esconde lo que se puede calcular de cabeza ── */
+@media (max-width: 760px) {
+  .col-wide { display: none; }
+}
+@media (max-width: 480px) {
+  .col-mid, .top__user { display: none; }
+  .card__value { font-size: 1.35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar span { transition: none; }
+}
+
+@media print {
+  .top__actions, .views, .months, .filters, #btn-fill-month, .rate input { display: none !important; }
+  body { background: #fff; }
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Planilla de ahorro diario 2027 con meta de $40.000.000 COP.">
+  <title>Ahorro 2027 · Meta $40.000.000</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top__inner">
+      <div>
+        <h1 class="top__title">Ahorro 2027</h1>
+        <p class="top__sub">Meta $40.000.000 COP · 365 días, del vie 1 ene al vie 31 dic</p>
+      </div>
+      <div class="top__actions" id="user-bar" hidden>
+        <span class="top__user" id="user-email"></span>
+        <button type="button" class="btn btn--ghost" id="btn-csv">Descargar CSV</button>
+        <button type="button" class="btn btn--ghost" id="btn-logout">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <p class="loading" id="loading">Cargando…</p>
+
+    <!-- Falta conectar Supabase (js/config.js vacío) -->
+    <section class="panel narrow" id="setup" hidden>
+      <h2>Falta conectar la base de datos</h2>
+      <p>Llena <code>js/config.js</code> con la URL y la llave pública de tu proyecto de Supabase.
+        Los pasos están en el <code>README.md</code>.</p>
+      <p><a class="btn btn--primary" href="?demo">Probar en modo demo</a></p>
+      <p class="hint">El modo demo guarda solo en este navegador.</p>
+    </section>
+
+    <!-- Entrar con enlace al correo -->
+    <section class="panel narrow" id="login" hidden>
+      <h2>Entra a tu planilla</h2>
+      <p>Te mandamos un enlace al correo. Sin contraseña.</p>
+      <form id="login-form" class="login">
+        <label for="login-email">Correo</label>
+        <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="tu@correo.com">
+        <button type="submit" class="btn btn--primary">Mandarme el enlace</button>
+      </form>
+      <p class="hint" id="login-msg" role="status"></p>
+    </section>
+
+    <!-- La planilla -->
+    <section id="planner" hidden>
+      <div class="kpis">
+        <article class="card">
+          <h2 class="card__label">Ahorrado</h2>
+          <p class="card__value" id="k-saved">$0</p>
+          <div class="bar" aria-hidden="true"><span id="k-bar"></span></div>
+          <p class="card__sub"><span id="k-progress">0 %</span> de la meta · faltan <strong id="k-remaining">$0</strong></p>
+        </article>
+
+        <article class="card">
+          <h2 class="card__label">Contra el plan</h2>
+          <p class="card__value" id="k-variance">$0</p>
+          <p class="card__sub" id="k-variance-sub">Lo que tocaba a hoy: $0</p>
+          <p class="card__sub">Semana <span id="k-week-n">1</span>: <strong id="k-week">$0 de $0</strong></p>
+        </article>
+
+        <article class="card">
+          <h2 class="card__label">Días listos</h2>
+          <p class="card__value"><span id="k-done">0</span><small> / 365</small></p>
+          <p class="card__sub">Racha más larga: <strong id="k-streak">0 días</strong></p>
+          <p class="card__sub">Cuota de la semana: <strong>$770.000</strong></p>
+        </article>
+
+        <article class="card">
+          <h2 class="card__label">Si lo guardas en una cuenta que paga</h2>
+          <label class="rate" for="rate">
+            <input type="range" id="rate" min="0" max="15" step="0.5" value="9">
+            <output id="rate-out" for="rate">9 % E.A.</output>
+          </label>
+          <p class="card__sub">Intereses del año: <strong id="k-interest">$0</strong></p>
+          <p class="card__sub">Terminarías con: <strong id="k-balance">$0</strong></p>
+        </article>
+      </div>
+
+      <nav class="views" aria-label="Vistas">
+        <a href="#" class="views__tab" data-view="daily">Día a día</a>
+        <a href="#" class="views__tab" data-view="quarters">Trimestres</a>
+      </nav>
+
+      <div id="view-daily">
+        <nav class="months" id="months" aria-label="Meses"></nav>
+
+        <div class="month-head">
+          <div>
+            <h2 id="month-title">Enero 2027</h2>
+            <p class="hint" id="month-sub"></p>
+          </div>
+          <button type="button" class="btn btn--primary" id="btn-fill-month">Completar mes</button>
+        </div>
+
+        <div class="filters" role="group" aria-label="Filtrar días">
+          <button type="button" class="chip" data-filter="all">Todos</button>
+          <button type="button" class="chip" data-filter="pending">Pendientes</button>
+          <button type="button" class="chip" data-filter="done">Listos</button>
+          <button type="button" class="chip" data-filter="strong">Vie y sáb</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="days">
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col" class="num">Cuota</th>
+                <th scope="col" class="num col-wide">Esperado</th>
+                <th scope="col" class="num">Ahorré</th>
+                <th scope="col" class="num col-mid">Llevo</th>
+                <th scope="col" class="col-wide">Nota</th>
+                <th scope="col" class="center">Listo</th>
+              </tr>
+            </thead>
+            <tbody id="days-body"></tbody>
+          </table>
+          <p class="empty" id="days-empty" hidden>No hay días con ese filtro en este mes.</p>
+        </div>
+      </div>
+
+      <div id="view-quarters" hidden>
+        <div class="quarters" id="quarters"></div>
+        <h2 class="section-title">Mes a mes</h2>
+        <div class="month-bars" id="month-bars"></div>
+      </div>
+    </section>
+  </main>
+
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+</body>
+</html>

@@ -1,0 +1,148 @@
+// Lo que se pinta. Recibe datos ya calculados y devuelve o llena elementos.
+// Nunca usa innerHTML con lo que escribe la persona: todo va por textContent.
+import {
+  MONTH_NAMES, WEEKDAY_NAMES, entryOf, formatMoney, summarizeMonth, summarizeQuarter,
+} from './calc.js';
+
+export const $ = (selector) => document.querySelector(selector);
+
+/** Crea un elemento: el('td', { className: 'num' }, 'texto', otroNodo). */
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'dataset') Object.assign(node.dataset, value);
+    else if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+}
+
+export function setText(selector, text) {
+  $(selector).textContent = text;
+}
+
+const percent = (ratio) => `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`;
+
+/** Los cuatro indicadores de arriba. */
+export function renderKpis(summary, projection) {
+  setText('#k-saved', formatMoney(summary.saved));
+  setText('#k-progress', percent(summary.progress));
+  setText('#k-remaining', formatMoney(summary.remaining));
+  $('#k-bar').style.width = `${summary.progress * 100}%`;
+
+  const variance = $('#k-variance');
+  variance.textContent = (summary.variance > 0 ? '+' : '') + formatMoney(summary.variance);
+  variance.dataset.tone = summary.variance > 0 ? 'good' : summary.variance < 0 ? 'bad' : '';
+  setText('#k-variance-sub', summary.plannedToDate === 0
+    ? 'El año aún no empieza: todo lo que guardes va adelantado.'
+    : `Lo que tocaba a hoy: ${formatMoney(summary.plannedToDate)}`);
+  setText('#k-week-n', summary.activeWeek);
+  setText('#k-week', `${formatMoney(summary.week.saved)} de ${formatMoney(summary.week.planned)}`);
+
+  setText('#k-done', summary.doneDays);
+  setText('#k-streak', `${summary.streak} ${summary.streak === 1 ? 'día' : 'días'}`);
+
+  setText('#k-interest', `+${formatMoney(projection.interest)}`);
+  setText('#k-balance', formatMoney(projection.balance));
+}
+
+export function renderMonthTabs(activeMonth) {
+  $('#months').replaceChildren(...MONTH_NAMES.map((name, month) => el('a', {
+    href: `?mes=${month + 1}`,
+    className: 'months__tab',
+    dataset: { month: String(month) },
+    'aria-current': month === activeMonth ? 'page' : 'false',
+  }, name.slice(0, 3))));
+}
+
+export function renderMonthHead(days, entries, month) {
+  const s = summarizeMonth(days, entries, month);
+  setText('#month-title', `${MONTH_NAMES[month]} 2027`);
+  setText('#month-sub', `Ahorrado ${formatMoney(s.saved)} de ${formatMoney(s.planned)} · ${s.done} de ${s.count} días listos`);
+}
+
+/** Un renglón de la tabla. Los campos llevan el día en data-iso para los eventos. */
+export function dayRow(day, entry, todayIso) {
+  const strong = day.weekday === 5 || day.weekday === 6;
+  const label = `${WEEKDAY_NAMES[day.weekday]} ${day.dayOfMonth}`;
+  return el('tr', {
+    dataset: { iso: day.iso },
+    className: [entry.done && 'is-done', strong && 'is-strong', day.iso === todayIso && 'is-today'].filter(Boolean).join(' '),
+  },
+  el('th', { scope: 'row' }, label, strong ? el('span', { className: 'star', title: 'Día fuerte' }, ' ★') : null),
+  el('td', { className: 'num' }, formatMoney(day.quota)),
+  el('td', { className: 'num col-wide muted' }, formatMoney(day.plannedCum)),
+  el('td', { className: 'num' }, el('input', {
+    className: 'money',
+    type: 'text',
+    inputMode: 'numeric',
+    autocomplete: 'off',
+    value: entry.amount ? entry.amount.toLocaleString('es-CO') : '',
+    placeholder: day.quota.toLocaleString('es-CO'),
+    'aria-label': `Ahorro del ${label}`,
+    dataset: { iso: day.iso, field: 'amount' },
+  })),
+  el('td', { className: 'num col-mid muted', dataset: { cum: day.iso } }),
+  el('td', { className: 'col-wide' }, el('input', {
+    className: 'note',
+    type: 'text',
+    maxLength: 200,
+    value: entry.note,
+    'aria-label': `Nota del ${label}`,
+    dataset: { iso: day.iso, field: 'note' },
+  })),
+  el('td', { className: 'center' }, el('input', {
+    type: 'checkbox',
+    checked: entry.done,
+    'aria-label': `${label} listo`,
+    dataset: { iso: day.iso, field: 'done' },
+  })));
+}
+
+/** Pone el «Llevo» (acumulado real) en los renglones visibles. */
+export function renderCumulative(days, entries) {
+  let total = 0;
+  const byIso = new Map();
+  for (const day of days) {
+    total += entryOf(entries, day.iso).amount;
+    byIso.set(day.iso, total);
+  }
+  for (const cell of document.querySelectorAll('[data-cum]')) {
+    cell.textContent = formatMoney(byIso.get(cell.dataset.cum));
+  }
+}
+
+export function renderQuarters(days, entries) {
+  $('#quarters').replaceChildren(...[1, 2, 3, 4].map((q) => {
+    const s = summarizeQuarter(days, entries, q);
+    const ratio = s.planned ? Math.min(s.saved / s.planned, 1) : 0;
+    return el('article', { className: 'card' },
+      el('h3', { className: 'card__label' }, `Trimestre ${q}`),
+      el('p', { className: 'card__value' }, formatMoney(s.saved)),
+      el('div', { className: 'bar', 'aria-hidden': 'true' }, el('span', { style: `width:${ratio * 100}%` })),
+      el('p', { className: 'card__sub' }, `de ${formatMoney(s.planned)} · ${s.done} de ${s.count} días listos`));
+  }));
+
+  const months = MONTH_NAMES.map((name, m) => ({ name, ...summarizeMonth(days, entries, m) }));
+  const top = Math.max(...months.map((m) => Math.max(m.planned, m.saved)));
+  $('#month-bars').replaceChildren(...months.map((m) => el('div', {
+    className: 'mbar',
+    title: `${m.name}: ${formatMoney(m.saved)} de ${formatMoney(m.planned)}`,
+  },
+  el('div', { className: 'mbar__track' },
+    el('span', { className: 'mbar__plan', style: `height:${(m.planned / top) * 100}%` }),
+    el('span', { className: 'mbar__real', style: `height:${(m.saved / top) * 100}%` })),
+  el('span', { className: 'mbar__label' }, m.name.slice(0, 3)))));
+}
+
+let toastTimer;
+/** Aviso breve abajo. kind: 'ok' | 'error'. */
+export function toast(message, kind = 'ok') {
+  const box = $('#toast');
+  box.textContent = message;
+  box.dataset.kind = kind;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.hidden = true; }, kind === 'error' ? 6000 : 2000);
+}
