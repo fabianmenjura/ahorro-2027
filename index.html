@@ -41,6 +41,7 @@
       </div>
       <div class="top__actions" id="user-bar" hidden>
         <span class="top__user" id="user-email"></span>
+        <button type="button" class="btn btn--ghost" id="btn-password">Contraseña</button>
         <button type="button" class="btn btn--ghost" id="btn-csv">Descargar CSV</button>
         <button type="button" class="btn btn--ghost" id="btn-logout">Salir</button>
       </div>
@@ -64,17 +65,39 @@
       <p class="hint">El modo demo guarda solo en este navegador.</p>
     </section>
 
-    <!-- Entrar con enlace al correo -->
+    <!-- Entrar con correo y contraseña -->
     <section class="panel narrow" id="login" hidden>
       <h2>Entra a tu planilla</h2>
-      <p>Te mandamos un enlace al correo. Sin contraseña.</p>
       <form id="login-form" class="login">
         <label for="login-email">Correo</label>
-        <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="tu@correo.com">
-        <button type="submit" class="btn btn--primary">Mandarme el enlace</button>
+        <input id="login-email" name="email" type="email" autocomplete="username" required placeholder="tu@correo.com">
+        <label for="login-password">Contraseña</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn btn--primary">Entrar</button>
       </form>
+      <p class="hint">¿Aún no tienes contraseña o se te olvidó?
+        <button type="button" class="link" id="btn-login-link">Mandarme un enlace al correo</button>
+        y créala con «Contraseña», arriba.</p>
       <p class="hint" id="login-msg" role="status"></p>
     </section>
+
+    <!-- Poner o cambiar la contraseña -->
+    <dialog class="dialog" id="password-dialog">
+      <form id="password-form" class="login" method="dialog">
+        <h2>Tu contraseña</h2>
+        <p class="hint">Con ella entras sin esperar el correo. Mínimo 8 caracteres.</p>
+        <input type="email" name="username" autocomplete="username" hidden>
+        <label for="new-password">Contraseña nueva</label>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="new-password-2">Repítela</label>
+        <input id="new-password-2" name="password2" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="hint" id="password-msg" role="status"></p>
+        <div class="dialog__actions">
+          <button type="button" class="btn btn--plain" id="btn-password-cancel">Cancelar</button>
+          <button type="submit" class="btn btn--primary">Guardar</button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- La planilla -->
     <section id="planner" hidden>
@@ -109,8 +132,59 @@
           </label>
           <p class="card__sub">Ya te ha dado: <strong id="k-earned">$0</strong> · al mes: <strong id="k-monthly">$0</strong></p>
           <p class="card__sub">Al 31 dic, sin sumar más: <strong id="k-year-end">$0</strong></p>
+          <button type="button" class="btn btn--soft card__toggle" id="btn-boxes" aria-expanded="false" aria-controls="boxes">
+            Mis cajitas <span aria-hidden="true">▾</span>
+          </button>
         </article>
       </div>
+
+      <!-- Cajitas: dónde está la plata y cuánto rinde cada mes -->
+      <section class="boxes" id="boxes" hidden aria-labelledby="boxes-title">
+        <div class="boxes__head">
+          <div>
+            <h2 id="boxes-title">Mis cajitas</h2>
+            <p class="hint" id="boxes-sub">Anota cada vez que metes o sacas plata y te digo cuánto te da cada mes.</p>
+          </div>
+        </div>
+
+        <div class="boxes__list" id="boxes-list"></div>
+
+        <div class="boxes__forms">
+          <form class="mini-form" id="move-form">
+            <h3>Meter o sacar plata</h3>
+            <label>Cajita <select name="box" required id="move-box"></select></label>
+            <label>Fecha <input type="date" name="day" required></label>
+            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="500.000" required></label>
+            <fieldset class="seg">
+              <legend class="sr-only">¿Entra o sale?</legend>
+              <label><input type="radio" name="kind" value="in" checked> Meto</label>
+              <label><input type="radio" name="kind" value="out"> Saco</label>
+            </fieldset>
+            <label>Nota <input type="text" name="note" maxlength="100" placeholder="Opcional"></label>
+            <button type="submit" class="btn btn--primary">Guardar</button>
+          </form>
+
+          <form class="mini-form" id="box-form">
+            <h3>Nueva cajita</h3>
+            <label>Nombre <input type="text" name="name" maxlength="40" required placeholder="Cajita Nu"></label>
+            <label>Tasa (% E.A.) <input type="text" name="rate" inputmode="decimal" required placeholder="8,25"></label>
+            <button type="submit" class="btn btn--plain">Crear cajita</button>
+          </form>
+        </div>
+
+        <h3 class="section-title">Intereses mes a mes</h3>
+        <p class="hint">Calculados con interés compuesto diario. Los meses que no han terminado son estimados: suponen que la plata de hoy se queda quieta.</p>
+        <div class="table-wrap">
+          <table class="days" id="box-months"></table>
+          <p class="empty" id="box-months-empty">Cuando anotes la primera plata que metes, aquí sale lo que te da cada mes.</p>
+        </div>
+
+        <h3 class="section-title">Movimientos</h3>
+        <div class="table-wrap">
+          <table class="days" id="box-moves"></table>
+          <p class="empty" id="box-moves-empty">Todavía no hay movimientos.</p>
+        </div>
+      </section>
 
       <nav class="views" aria-label="Vistas">
         <a href="#" class="views__tab" data-view="daily">Día a día</a>

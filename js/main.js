@@ -1,9 +1,9 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, realInterest, summarizeYear, toCSV,
+  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeYear, toCSV,
 } from './calc.js';
 import {
-  $, dayRow, renderCumulative, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
+  $, dayRow, renderBoxes, renderCumulative, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -26,6 +26,9 @@ const state = {
   view: 'daily',
   filter: 'all',
   rate: Number(localStorage.getItem(RATE_KEY) ?? 9),
+  boxes: [],
+  movements: [],
+  boxesOpen: false,
 };
 
 function localIso(date) {
@@ -46,12 +49,14 @@ function readUrl() {
   state.month = month >= 1 && month <= 12 ? month - 1 : thisYear ? Number(state.todayIso.slice(5, 7)) - 1 : 0;
   state.view = p.get('vista') === 'trimestres' ? 'quarters' : 'daily';
   state.filter = p.get('filtro') in FILTERS ? p.get('filtro') : 'all';
+  state.boxesOpen = p.get('cajitas') === '1';
 }
 
 function writeUrl() {
   const p = new URLSearchParams({ mes: String(state.month + 1) });
   if (state.view === 'quarters') p.set('vista', 'trimestres');
   if (state.filter !== 'all') p.set('filtro', state.filter);
+  if (state.boxesOpen) p.set('cajitas', '1');
   const demo = params.has('demo') ? 'demo&' : '';
   window.history.pushState(null, '', `?${demo}${p}`);
 }
@@ -86,10 +91,124 @@ function renderAll() {
   for (const chip of document.querySelectorAll('[data-filter]')) {
     chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filter));
   }
+  $('#btn-boxes').setAttribute('aria-expanded', String(state.boxesOpen));
+  $('#boxes').hidden = !state.boxesOpen;
+  if (state.boxesOpen) renderBoxesPanel();
   $('#view-daily').hidden = state.view !== 'daily';
   $('#view-quarters').hidden = state.view !== 'quarters';
   renderTable();
   renderSummary();
+}
+
+function renderBoxesPanel() {
+  renderBoxes(summarizeBoxes(state.boxes, state.movements, state.todayIso), state.movements);
+}
+
+// ── Cajitas: cada cambio va a la base y, si sale bien, se vuelve a pintar ──
+
+async function boxAction(work, okMessage) {
+  try {
+    await work();
+    renderBoxesPanel();
+    if (okMessage) toast(okMessage);
+    return true;
+  } catch (error) {
+    toast(error.message, 'error');
+    return false;
+  }
+}
+
+async function onBoxCreate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const name = form.elements.name.value.trim();
+  const rate = parseRate(form.rate.value);
+  if (!name) return;
+  if (rate === null) {
+    toast('Escribe la tasa como 8,25 (porcentaje efectivo anual).', 'error');
+    return;
+  }
+  const button = form.querySelector('button');
+  button.disabled = true;
+  const ok = await boxAction(async () => {
+    const box = await api.createBox({ name, rate });
+    state.boxes.push(box);
+    $('#move-box').value = box.id;
+  }, `Cajita «${name}» creada.`);
+  button.disabled = false;
+  if (ok) {
+    form.reset();
+    renderBoxesPanel();
+    $('#move-box').value = state.boxes.at(-1).id;
+  }
+}
+
+async function onMoveCreate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const amount = parseMoney(form.amount.value);
+  if (!amount) {
+    toast('Escribe el monto, por ejemplo 500.000', 'error');
+    return;
+  }
+  const sign = form.kind.value === 'out' ? -1 : 1;
+  const move = { boxId: form.box.value, day: form.day.value, amount: sign * amount, note: form.note.value.trim() };
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  const ok = await boxAction(async () => {
+    const saved = await api.addMovement(move);
+    state.movements.push(saved);
+    state.movements.sort((a, b) => a.day.localeCompare(b.day));
+  }, sign > 0 ? `Anotado: metiste ${amount.toLocaleString('es-CO')}.` : `Anotado: sacaste ${amount.toLocaleString('es-CO')}.`);
+  button.disabled = false;
+  if (ok) {
+    form.amount.value = '';
+    form.note.value = '';
+  }
+}
+
+async function onBoxRate(event) {
+  const input = event.target.closest('[data-rate-box]');
+  if (!input) return;
+  const box = state.boxes.find((b) => b.id === input.dataset.rateBox);
+  const rate = parseRate(input.value);
+  if (rate === null) {
+    toast('Escribe la tasa como 8,25 (porcentaje efectivo anual).', 'error');
+    input.value = box.rate.toLocaleString('es-CO');
+    return;
+  }
+  if (rate === box.rate) return;
+  await boxAction(async () => {
+    await api.updateBox(box.id, { name: box.name, rate });
+    box.rate = rate;
+  }, `${box.name}: tasa ${rate.toLocaleString('es-CO')} % E.A.`);
+}
+
+async function onBoxListClick(event) {
+  const button = event.target.closest('[data-delete-box]');
+  if (!button) return;
+  const box = state.boxes.find((b) => b.id === button.dataset.deleteBox);
+  const count = state.movements.filter((m) => m.boxId === box.id).length;
+  const ok = window.confirm(count
+    ? `¿Borrar «${box.name}» y sus ${count} movimientos? No se puede deshacer.`
+    : `¿Borrar «${box.name}»?`);
+  if (!ok) return;
+  await boxAction(async () => {
+    await api.deleteBox(box.id);
+    state.boxes = state.boxes.filter((b) => b.id !== box.id);
+    state.movements = state.movements.filter((m) => m.boxId !== box.id);
+  }, `«${box.name}» borrada.`);
+}
+
+async function onMoveListClick(event) {
+  const button = event.target.closest('[data-delete-move]');
+  if (!button) return;
+  if (!window.confirm('¿Borrar este movimiento?')) return;
+  const id = button.dataset.deleteMove;
+  await boxAction(async () => {
+    await api.deleteMovement(id);
+    state.movements = state.movements.filter((m) => m.id !== id);
+  }, 'Movimiento borrado.');
 }
 
 // ── Guardar: se pinta al instante y, si la base falla, se deshace y se avisa ──
@@ -193,6 +312,47 @@ function bindEvents() {
   $('#btn-logout').addEventListener('click', () => api.signOut());
   $('#rate').addEventListener('input', (e) => onRate(e.target.value));
 
+  $('#btn-boxes').addEventListener('click', () => {
+    state.boxesOpen = !state.boxesOpen;
+    writeUrl();
+    renderAll();
+    if (state.boxesOpen) $('#boxes').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#box-form').addEventListener('submit', onBoxCreate);
+  $('#move-form').addEventListener('submit', onMoveCreate);
+  $('#move-form').day.value = state.todayIso;
+  $('#boxes-list').addEventListener('change', onBoxRate);
+  $('#boxes-list').addEventListener('click', onBoxListClick);
+  $('#box-moves').addEventListener('click', onMoveListClick);
+
+  const dialog = $('#password-dialog');
+  $('#btn-password').addEventListener('click', () => {
+    $('#password-form').reset();
+    $('#password-form').username.value = state.user?.email ?? '';
+    $('#password-msg').textContent = '';
+    dialog.showModal();
+  });
+  $('#btn-password-cancel').addEventListener('click', () => dialog.close());
+  $('#password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    if (form.password.value !== form.password2.value) {
+      $('#password-msg').textContent = 'Las dos contraseñas no son iguales.';
+      return;
+    }
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await api.setPassword(form.password.value);
+      dialog.close();
+      toast('Contraseña guardada: la próxima vez entras con ella.');
+    } catch (error) {
+      $('#password-msg').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $('#months').addEventListener('click', (e) => {
     const tab = e.target.closest('[data-month]');
     if (!tab) return;
@@ -223,16 +383,35 @@ function bindEvents() {
 
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const button = e.target.querySelector('button');
-    const email = e.target.email.value.trim();
+    const form = e.target;
+    const button = form.querySelector('button');
     button.disabled = true;
+    $('#login-msg').textContent = '';
+    try {
+      await api.signInWithPassword(form.email.value.trim(), form.password.value);
+      // Entrar lo avisa Supabase (onAuthChange) y la planilla se abre sola.
+    } catch (error) {
+      $('#login-msg').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $('#btn-login-link').addEventListener('click', async (e) => {
+    const field = $('#login-email');
+    const email = field.value.trim();
+    if (!email || !field.checkValidity()) {
+      $('#login-msg').textContent = 'Escribe primero tu correo.';
+      field.focus();
+      return;
+    }
+    e.target.disabled = true;
     try {
       await api.sendLoginLink(email);
       $('#login-msg').textContent = `Listo: revisa ${email} y abre el enlace en este mismo navegador.`;
     } catch (error) {
       $('#login-msg').textContent = error.message;
     } finally {
-      button.disabled = false;
+      e.target.disabled = false;
     }
   });
 }
@@ -288,6 +467,15 @@ async function enter(user) {
   readUrl();
   show('planner');
   renderAll();
+  // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
+  try {
+    const { boxes, movements } = await withTimeout(api.loadBoxes(), LOAD_TIMEOUT_MS, 'Tus cajitas no cargaron a tiempo.');
+    state.boxes = boxes;
+    state.movements = movements;
+    if (state.boxesOpen) renderBoxesPanel();
+  } catch (error) {
+    toast(error.message, 'error');
+  }
 }
 
 async function boot() {

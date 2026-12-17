@@ -36,7 +36,23 @@ export function onAuthChange(callback) {
   });
 }
 
-/** Manda un enlace de entrada al correo (sin contraseña). */
+/** Entra con correo y contraseña. */
+export async function signInWithPassword(email, password) {
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) fail(error, error.status === 400
+    ? 'El correo o la contraseña no coinciden. Si aún no le has puesto contraseña, entra con el enlace al correo y créala.'
+    : error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'No se pudo entrar. Intenta de nuevo.');
+}
+
+/** Pone o cambia la contraseña de quien ya entró. */
+export async function setPassword(password) {
+  const { error } = await client.auth.updateUser({ password });
+  if (error) fail(error, error.code === 'weak_password' || error.status === 422
+    ? 'Esa contraseña no sirve: usa al menos 8 caracteres y que no sea la misma de antes.'
+    : 'No se pudo guardar la contraseña.');
+}
+
+/** Manda un enlace de entrada al correo (la primera vez, o si se olvidó la contraseña). */
 export async function sendLoginLink(email) {
   const { error } = await client.auth.signInWithOtp({
     email,
@@ -67,4 +83,47 @@ export async function saveEntries(userId, list) {
   const rows = list.map(({ iso, amount, note, done }) => ({ user_id: userId, day: iso, amount, note, done }));
   const { error } = await client.from(TABLE).upsert(rows, { onConflict: 'user_id,day' });
   if (error) fail(error, 'No se pudo guardar. Intenta de nuevo.');
+}
+
+// ── Cajitas ──
+
+const toBox = (row) => ({ id: row.id, name: row.name, rate: Number(row.rate_ea) });
+const toMove = (row) => ({ id: row.id, boxId: row.box_id, day: row.day, amount: Number(row.amount), note: row.note });
+
+/** Las cajitas y todo lo que ha entrado y salido de ellas. */
+export async function loadBoxes() {
+  const [boxes, moves] = await Promise.all([
+    client.from('savings_boxes').select('id, name, rate_ea').order('created_at'),
+    client.from('box_movements').select('id, box_id, day, amount, note').order('day').order('created_at'),
+  ]);
+  if (boxes.error || moves.error) fail(boxes.error ?? moves.error, 'No se pudieron cargar tus cajitas.');
+  return { boxes: boxes.data.map(toBox), movements: moves.data.map(toMove) };
+}
+
+export async function createBox({ name, rate }) {
+  const { data, error } = await client.from('savings_boxes').insert({ name, rate_ea: rate }).select('id, name, rate_ea').single();
+  if (error) fail(error, 'No se pudo crear la cajita.');
+  return toBox(data);
+}
+
+export async function updateBox(id, { name, rate }) {
+  const { error } = await client.from('savings_boxes').update({ name, rate_ea: rate }).eq('id', id);
+  if (error) fail(error, 'No se pudo guardar la cajita.');
+}
+
+export async function deleteBox(id) {
+  const { error } = await client.from('savings_boxes').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo borrar la cajita.');
+}
+
+export async function addMovement({ boxId, day, amount, note }) {
+  const { data, error } = await client.from('box_movements')
+    .insert({ box_id: boxId, day, amount, note }).select('id, box_id, day, amount, note').single();
+  if (error) fail(error, 'No se pudo guardar el movimiento.');
+  return toMove(data);
+}
+
+export async function deleteMovement(id) {
+  const { error } = await client.from('box_movements').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo borrar el movimiento.');
 }

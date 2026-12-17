@@ -197,3 +197,96 @@ export function toCSV(days, entries) {
   }
   return rows.map((row) => row.join(';')).join('\r\n');
 }
+
+// ── Cajitas: dónde está guardada la plata y cuánto rinde cada mes ──
+
+/** "2027-03-01" → "2027-02-28": el día anterior. */
+export function previousIso(iso) {
+  return isoOf(new Date(Date.parse(iso) - DAY_MS));
+}
+
+/** El último día del mes de una fecha: "2027-02-10" → "2027-02-28". */
+export function monthEndIso(iso) {
+  const [y, m] = iso.split('-').map(Number);
+  return isoOf(new Date(Date.UTC(y, m, 0)));
+}
+
+/**
+ * Lo que hay en una cajita al cerrar el día `iso`: cada movimiento (positivo si
+ * entró, negativo si salió) crece con interés compuesto diario desde su fecha.
+ * `rateEA` en porcentaje: 8.25 = 8,25 % E.A.
+ */
+export function boxBalanceAt(movements, rateEA, iso) {
+  const growth = 1 + rateEA / 100;
+  let balance = 0;
+  for (const m of movements) {
+    if (m.day > iso) continue;
+    balance += m.amount * growth ** (daysBetween(m.day, iso) / 365);
+  }
+  return balance;
+}
+
+/** Lo que entró menos lo que salió entre dos fechas (las dos incluidas). */
+function netBetween(movements, fromIso, toIso) {
+  let net = 0;
+  for (const m of movements) if (m.day >= fromIso && m.day <= toIso) net += m.amount;
+  return net;
+}
+
+/** Los intereses que dio una cajita entre dos fechas (las dos incluidas). */
+export function boxInterestBetween(movements, rateEA, fromIso, toIso) {
+  if (toIso < fromIso) return 0;
+  return boxBalanceAt(movements, rateEA, toIso)
+    - boxBalanceAt(movements, rateEA, previousIso(fromIso))
+    - netBetween(movements, fromIso, toIso);
+}
+
+/**
+ * El resumen de las cajitas para la pantalla.
+ * boxes: [{ id, name, rate }]; movements: [{ boxId, day, amount }].
+ * Los meses van del primero con plata hasta diciembre del año de la planilla
+ * (o más, si hay movimientos después). Un mes que no ha terminado es estimado:
+ * supone que lo que hay hoy se queda quieto.
+ */
+export function summarizeBoxes(boxes, movements, todayIso, lastMonthIso = `${YEAR}-12-01`) {
+  const byBox = new Map(boxes.map((b) => [b.id, []]));
+  for (const m of movements) byBox.get(m.boxId)?.push(m);
+
+  const perBox = boxes.map((box) => {
+    const list = byBox.get(box.id);
+    const deposited = netBetween(list, '0000-01-01', todayIso);
+    const balance = boxBalanceAt(list, box.rate, todayIso);
+    return { ...box, deposited, balance, earned: balance - deposited };
+  });
+
+  const days = movements.map((m) => m.day).sort();
+  const months = [];
+  if (days.length) {
+    const start = `${days[0].slice(0, 7)}-01`;
+    const last = [lastMonthIso, `${days[days.length - 1].slice(0, 7)}-01`].sort()[1];
+    for (let iso = start; iso <= last; iso = isoOf(new Date(Date.parse(monthEndIso(iso)) + DAY_MS))) {
+      const end = monthEndIso(iso);
+      const status = end < todayIso ? 'past' : iso <= todayIso ? 'current' : 'future';
+      const cells = boxes.map((box) => boxInterestBetween(byBox.get(box.id), box.rate, iso, end));
+      const soFar = status === 'current'
+        ? boxes.reduce((sum, box) => sum + boxInterestBetween(byBox.get(box.id), box.rate, iso, todayIso), 0)
+        : null;
+      months.push({ iso, status, cells, total: cells.reduce((a, b) => a + b, 0), soFar });
+    }
+  }
+
+  const total = perBox.reduce((acc, b) => ({
+    deposited: acc.deposited + b.deposited,
+    balance: acc.balance + b.balance,
+    earned: acc.earned + b.earned,
+  }), { deposited: 0, balance: 0, earned: 0 });
+  return { perBox, months, total };
+}
+
+/** Lee una tasa escrita a mano: "8,25", "8.25" o "8,25 %" → 8.25. null si no sirve. */
+export function parseRate(text) {
+  const clean = String(text ?? '').replace('%', '').trim().replace(',', '.');
+  if (!/^\d{1,2}(\.\d{1,3})?$/.test(clean)) return null;
+  const rate = Number(clean);
+  return rate <= 50 ? rate : null;
+}

@@ -21,9 +21,12 @@ export async function currentUser() {
 export function onAuthChange() {}
 
 export async function sendLoginLink() {}
+export async function signInWithPassword() {}
+export async function setPassword() {}
 
 export async function signOut() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem(BOX_KEY);
   window.location.search = '';
 }
 
@@ -35,4 +38,60 @@ export async function saveEntries(_userId, list) {
   const all = read();
   for (const { iso, amount, note, done } of list) all[iso] = { amount, note, done };
   localStorage.setItem(KEY, JSON.stringify(all));
+}
+
+// ── Cajitas (en este navegador) ──
+
+const BOX_KEY = 'ahorro-2027-demo-cajitas';
+
+function readBoxes() {
+  try {
+    return JSON.parse(localStorage.getItem(BOX_KEY)) ?? { boxes: [], movements: [] };
+  } catch {
+    return { boxes: [], movements: [] };
+  }
+}
+
+function writeBoxes(data) {
+  localStorage.setItem(BOX_KEY, JSON.stringify(data));
+}
+
+export async function loadBoxes() {
+  return readBoxes();
+}
+
+export async function createBox({ name, rate }) {
+  const data = readBoxes();
+  const box = { id: crypto.randomUUID(), name, rate };
+  data.boxes.push(box);
+  writeBoxes(data);
+  return box;
+}
+
+export async function updateBox(id, { name, rate }) {
+  const data = readBoxes();
+  Object.assign(data.boxes.find((b) => b.id === id), { name, rate });
+  writeBoxes(data);
+}
+
+export async function deleteBox(id) {
+  const data = readBoxes();
+  data.boxes = data.boxes.filter((b) => b.id !== id);
+  data.movements = data.movements.filter((m) => m.boxId !== id);
+  writeBoxes(data);
+}
+
+export async function addMovement(move) {
+  const data = readBoxes();
+  const saved = { id: crypto.randomUUID(), ...move };
+  data.movements.push(saved);
+  data.movements.sort((a, b) => a.day.localeCompare(b.day));
+  writeBoxes(data);
+  return saved;
+}
+
+export async function deleteMovement(id) {
+  const data = readBoxes();
+  data.movements = data.movements.filter((m) => m.id !== id);
+  writeBoxes(data);
 }

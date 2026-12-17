@@ -247,6 +247,97 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .mbar__real { background: var(--green-700); left: 6px; right: 6px; }
 .mbar__label { font-size: 0.72rem; color: var(--muted); }
 
+/* ── Cajitas ── */
+.btn--soft { background: var(--green-100); color: var(--green-900); }
+.btn--soft:hover { background: color-mix(in srgb, var(--green-100) 70%, var(--green-700)); color: #fff; }
+.btn--plain { background: var(--surface); color: var(--green-900); border-color: var(--border); }
+.btn--plain:hover { border-color: var(--green-700); }
+.card__toggle { margin-top: 10px; width: 100%; }
+.card__toggle span { display: inline-block; transition: transform 0.15s; }
+.card__toggle[aria-expanded='true'] span { transform: rotate(180deg); }
+.link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--green-700);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.boxes {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.boxes__head h2 { font-size: 1.15rem; }
+.boxes__list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 14px; }
+.box {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--green-100) 35%, var(--surface));
+}
+.box__top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.box__name { font-weight: 700; }
+.box__value { margin: 6px 0 2px; font-family: var(--mono); font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.box__rate { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.box__rate input {
+  width: 64px;
+  font: inherit;
+  font-family: var(--mono);
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-align: right;
+}
+.box__delete { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 2px 4px; }
+.box__delete:hover { color: var(--bad); }
+
+.boxes__forms { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 16px; }
+.mini-form {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.mini-form h3 { font-size: 0.95rem; }
+.mini-form label { display: grid; gap: 4px; font-size: 0.8rem; font-weight: 600; }
+.mini-form input[type='text'], .mini-form input[type='date'], .mini-form select {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.seg { display: flex; gap: 14px; border: 0; padding: 0; margin: 0; }
+.seg label { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.days tr.is-current { background: color-mix(in srgb, var(--green-100) 60%, var(--surface)); }
+.days tr.is-future td, .days tr.is-future th { color: var(--muted); font-style: italic; }
+.days td.out { color: var(--bad); }
+.days .total { font-weight: 700; }
+.tag { font-size: 0.72rem; font-style: normal; font-weight: 600; color: var(--green-700); margin-left: 6px; }
+.row-delete { background: none; border: 0; color: var(--muted); cursor: pointer; }
+.row-delete:hover { color: var(--bad); }
+
+.dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  width: min(400px, calc(100% - 32px));
+}
+.dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.dialog h2 { font-size: 1.15rem; }
+.dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
 /* ── Aviso ── */
 .toast {
   position: fixed;
@@ -274,10 +365,10 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar span { transition: none; }
+  .bar span, .card__toggle span { transition: none; }
 }
 
 @media print {
-  .top__actions, .views, .months, .filters, #btn-fill-month, .rate input { display: none !important; }
+  .top__actions, .views, .months, .filters, #btn-fill-month, .rate input, .card__toggle, .boxes__forms { display: none !important; }
   body { background: #fff; }
 }

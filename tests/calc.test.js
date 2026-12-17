@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   buildYear, daysBetween, dueDays, formatMoney, longestStreak, parseMoney,
   realInterest, summarizeMonth, summarizeYear, toCSV,
+  boxBalanceAt, parseRate, summarizeBoxes,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -103,4 +104,47 @@ test('el CSV trae encabezado, 365 filas y escapa comillas de la nota', () => {
   const lines = csv.split('\r\n');
   assert.equal(lines.length, 366);
   assert.ok(lines[1].endsWith('"dijo ""hola"""'));
+});
+
+test('una cajita al 9 % E.A. da un año exacto de intereses', () => {
+  const moves = [{ boxId: 'a', day: '2027-01-01', amount: 1_000_000 }];
+  assert.ok(Math.abs(boxBalanceAt(moves, 9, '2028-01-01') - 1_090_000) < 1);
+  assert.equal(boxBalanceAt(moves, 9, '2026-12-31'), 0); // antes de meterla no hay nada
+});
+
+test('los intereses de los meses suman lo ganado, sin contar lo que se metió', () => {
+  const boxes = [{ id: 'a', name: 'Nu', rate: 9 }, { id: 'b', name: 'Otra', rate: 12 }];
+  const moves = [
+    { boxId: 'a', day: '2027-01-01', amount: 1_000_000 },
+    { boxId: 'a', day: '2027-02-15', amount: 500_000 },
+    { boxId: 'b', day: '2027-03-10', amount: 2_000_000 },
+    { boxId: 'b', day: '2027-06-01', amount: -300_000 },
+  ];
+  const s = summarizeBoxes(boxes, moves, '2027-12-31');
+  assert.equal(s.months.length, 12);
+  assert.equal(s.months[0].iso, '2027-01-01');
+  const sumMonths = s.months.reduce((a, m) => a + m.total, 0);
+  assert.ok(Math.abs(sumMonths - s.total.earned) < 1e-6, `${sumMonths} vs ${s.total.earned}`);
+  assert.equal(s.total.deposited, 3_200_000);
+  assert.equal(s.months[0].cells[1], 0); // la cajita b aún no tenía plata en enero
+  // Enero: $1.000.000 durante 30 días (del 1 al 31) al 9 % E.A.
+  assert.ok(Math.abs(s.months[0].cells[0] - 1_000_000 * (1.09 ** (30 / 365) - 1)) < 1e-6);
+});
+
+test('el mes en curso se marca y dice cuánto lleva', () => {
+  const boxes = [{ id: 'a', name: 'Nu', rate: 9 }];
+  const moves = [{ boxId: 'a', day: '2027-01-01', amount: 1_000_000 }];
+  const s = summarizeBoxes(boxes, moves, '2027-03-15');
+  const march = s.months.find((m) => m.iso === '2027-03-01');
+  assert.equal(march.status, 'current');
+  assert.ok(march.soFar > 0 && march.soFar < march.total);
+  assert.equal(s.months[0].status, 'past');
+  assert.equal(s.months.at(-1).status, 'future');
+});
+
+test('parseRate acepta coma o punto y rechaza lo raro', () => {
+  assert.equal(parseRate('8,25'), 8.25);
+  assert.equal(parseRate('9 %'), 9);
+  assert.equal(parseRate('abc'), null);
+  assert.equal(parseRate('80'), null);
 });

@@ -4,6 +4,13 @@ import {
   MONTH_NAMES, WEEKDAY_NAMES, entryOf, formatMoney, summarizeMonth, summarizeQuarter,
 } from './calc.js';
 
+const rateText = (rate) => rate.toLocaleString('es-CO', { maximumFractionDigits: 3 });
+const monthLabel = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const dayLabel = (iso) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${WEEKDAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()].slice(0, 3).toLowerCase()} ${iso.slice(0, 4)}`;
+};
+
 export const $ = (selector) => document.querySelector(selector);
 
 /** Crea un elemento: el('td', { className: 'num' }, 'texto', otroNodo). */
@@ -136,6 +143,78 @@ export function renderQuarters(days, entries) {
     el('span', { className: 'mbar__plan', style: `height:${(m.planned / top) * 100}%` }),
     el('span', { className: 'mbar__real', style: `height:${(m.saved / top) * 100}%` })),
   el('span', { className: 'mbar__label' }, m.name.slice(0, 3)))));
+}
+
+/**
+ * El panel de cajitas: una tarjeta por cajita, el selector del formulario,
+ * los intereses mes a mes y los movimientos.
+ */
+export function renderBoxes(summary, movements) {
+  const { perBox, months, total } = summary;
+  const current = months.find((m) => m.status === 'current');
+
+  $('#boxes-sub').textContent = perBox.length
+    ? `Hoy hay ${formatMoney(total.balance)} en tus cajitas: metiste ${formatMoney(total.deposited)} `
+      + `y te han dado ${formatMoney(total.earned)}.`
+      + (current ? ` Este mes vas en ${formatMoney(current.soFar)} y cerraría en ≈ ${formatMoney(current.total)}.` : '')
+    : 'Crea tu primera cajita (por ejemplo, la de Nu con su tasa E.A.) y anota cada vez que le metes plata.';
+
+  $('#boxes-list').replaceChildren(...perBox.map((box) => el('article', { className: 'box', dataset: { box: box.id } },
+    el('div', { className: 'box__top' },
+      el('span', { className: 'box__name' }, box.name),
+      el('button', { type: 'button', className: 'box__delete', dataset: { deleteBox: box.id }, 'aria-label': `Borrar ${box.name}` }, 'Borrar')),
+    el('p', { className: 'box__value' }, formatMoney(box.balance)),
+    el('p', { className: 'card__sub' }, 'Metiste ', el('strong', {}, formatMoney(box.deposited)),
+      ' · te ha dado ', el('strong', {}, `+${formatMoney(box.earned)}`)),
+    el('label', { className: 'box__rate' }, 'Tasa',
+      el('input', {
+        type: 'text', inputMode: 'decimal', value: rateText(box.rate),
+        dataset: { rateBox: box.id }, 'aria-label': `Tasa de ${box.name} en % E.A.`,
+      }), '% E.A.'))));
+
+  const select = $('#move-box');
+  const chosen = select.value;
+  select.replaceChildren(...perBox.map((b) => el('option', { value: b.id }, b.name)));
+  if (perBox.some((b) => b.id === chosen)) select.value = chosen;
+  $('#move-form').hidden = perBox.length === 0;
+
+  const table = $('#box-months');
+  $('#box-months-empty').hidden = months.length > 0;
+  table.hidden = months.length === 0;
+  const multi = perBox.length > 1;
+  table.replaceChildren(
+    el('thead', {}, el('tr', {},
+      el('th', { scope: 'col' }, 'Mes'),
+      ...(multi ? perBox.map((b) => el('th', { scope: 'col', className: 'num' }, b.name)) : []),
+      el('th', { scope: 'col', className: 'num' }, multi ? 'Total' : 'Intereses'))),
+    el('tbody', {}, ...months.map((m) => el('tr', { className: m.status === 'past' ? '' : `is-${m.status}` },
+      el('th', { scope: 'row' }, monthLabel(m.iso),
+        m.status === 'current' ? el('span', { className: 'tag' }, `en curso · va ${formatMoney(m.soFar)}`) : null,
+        m.status === 'future' ? el('span', { className: 'tag' }, 'estimado') : null),
+      ...(multi ? m.cells.map((c) => el('td', { className: 'num' }, formatMoney(c))) : []),
+      el('td', { className: 'num total' }, formatMoney(m.total))))),
+  );
+
+  const names = new Map(perBox.map((b) => [b.id, b.name]));
+  const moves = [...movements].reverse();
+  $('#box-moves-empty').hidden = moves.length > 0;
+  $('#box-moves').hidden = moves.length === 0;
+  $('#box-moves').replaceChildren(
+    el('thead', {}, el('tr', {},
+      el('th', { scope: 'col' }, 'Fecha'),
+      el('th', { scope: 'col' }, 'Cajita'),
+      el('th', { scope: 'col', className: 'num' }, 'Monto'),
+      el('th', { scope: 'col', className: 'col-wide' }, 'Nota'),
+      el('th', { scope: 'col' }, el('span', { className: 'sr-only' }, 'Borrar')))),
+    el('tbody', {}, ...moves.map((m) => el('tr', {},
+      el('th', { scope: 'row' }, dayLabel(m.day)),
+      el('td', {}, names.get(m.boxId) ?? ''),
+      el('td', { className: `num${m.amount < 0 ? ' out' : ''}` }, (m.amount > 0 ? '+' : '−') + formatMoney(Math.abs(m.amount))),
+      el('td', { className: 'col-wide' }, m.note),
+      el('td', { className: 'center' }, el('button', {
+        type: 'button', className: 'row-delete', dataset: { deleteMove: m.id }, 'aria-label': 'Borrar movimiento',
+      }, '✕'))))),
+  );
 }
 
 let toastTimer;
