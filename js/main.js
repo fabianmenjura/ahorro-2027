@@ -1,6 +1,6 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, toCSV,
+  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, groupThousands,
 } from './calc.js';
 import {
   $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
@@ -336,14 +336,23 @@ async function fillMonth() {
   }
 }
 
-function downloadCsv() {
-  const blob = new Blob(['﻿', toCSV(state.days, state.entries)], { type: 'text/csv;charset=utf-8' });
-  const link = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(blob),
-    download: `ahorro-${YEAR}.csv`,
-  });
-  link.click();
-  URL.revokeObjectURL(link.href);
+/**
+ * Pone los puntos de miles mientras se escribe un monto, sin mover el cursor
+ * de donde estaba (cuenta los dígitos que quedan a su izquierda).
+ */
+function onMoneyInput(event) {
+  const input = event.target;
+  if (!input.matches?.('input.money, input[data-money]')) return;
+  const caret = input.selectionStart ?? input.value.length;
+  const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length;
+  const formatted = groupThousands(input.value);
+  if (formatted === input.value) return;
+  input.value = formatted;
+  let pos = 0;
+  for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos += 1) {
+    if (/\d/.test(formatted[pos])) seen += 1;
+  }
+  input.setSelectionRange(pos, pos);
 }
 
 function onRate(value) {
@@ -358,8 +367,7 @@ function onRate(value) {
 function bindEvents() {
   $('#days-body').addEventListener('change', onDayChange);
   $('#btn-fill-month').addEventListener('click', fillMonth);
-  $('#btn-csv').addEventListener('click', downloadCsv);
-  $('#btn-logout').addEventListener('click', () => api.signOut());
+  document.addEventListener('input', onMoneyInput);
   $('#rate').addEventListener('input', (e) => onRate(e.target.value));
 
   $('#btn-boxes').addEventListener('click', () => {
@@ -383,34 +391,6 @@ function bindEvents() {
   $('#boxes-list').addEventListener('change', onBoxRate);
   $('#boxes-list').addEventListener('click', onBoxListClick);
   $('#box-moves').addEventListener('click', onMoveListClick);
-
-  const dialog = $('#password-dialog');
-  $('#btn-password').addEventListener('click', () => {
-    $('#password-form').reset();
-    $('#password-form').username.value = state.user?.email ?? '';
-    $('#password-msg').textContent = '';
-    dialog.showModal();
-  });
-  $('#btn-password-cancel').addEventListener('click', () => dialog.close());
-  $('#password-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    if (form.password.value !== form.password2.value) {
-      $('#password-msg').textContent = 'Las dos contraseñas no son iguales.';
-      return;
-    }
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = true;
-    try {
-      await api.setPassword(form.password.value);
-      dialog.close();
-      toast('Contraseña guardada: la próxima vez entras con ella.');
-    } catch (error) {
-      $('#password-msg').textContent = error.message;
-    } finally {
-      button.disabled = false;
-    }
-  });
 
   $('#months').addEventListener('click', (e) => {
     const tab = e.target.closest('[data-month]');

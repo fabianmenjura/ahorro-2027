@@ -41,9 +41,6 @@
       </div>
       <div class="top__actions" id="user-bar" hidden>
         <span class="top__user" id="user-email"></span>
-        <button type="button" class="btn btn--ghost" id="btn-password">Contraseña</button>
-        <button type="button" class="btn btn--ghost" id="btn-csv">Descargar CSV</button>
-        <button type="button" class="btn btn--ghost" id="btn-logout">Salir</button>
       </div>
     </div>
   </header>
@@ -75,29 +72,10 @@
         <input id="login-password" name="password" type="password" autocomplete="current-password" required>
         <button type="submit" class="btn btn--primary">Entrar</button>
       </form>
-      <p class="hint">¿Aún no tienes contraseña o se te olvidó?
-        <button type="button" class="link" id="btn-login-link">Mandarme un enlace al correo</button>
-        y créala con «Contraseña», arriba.</p>
+      <p class="hint">¿Se te olvidó la contraseña?
+        <button type="button" class="link" id="btn-login-link">Mandarme un enlace al correo</button></p>
       <p class="hint" id="login-msg" role="status"></p>
     </section>
-
-    <!-- Poner o cambiar la contraseña -->
-    <dialog class="dialog" id="password-dialog">
-      <form id="password-form" class="login" method="dialog">
-        <h2>Tu contraseña</h2>
-        <p class="hint">Con ella entras sin esperar el correo. Mínimo 8 caracteres.</p>
-        <input type="email" name="username" autocomplete="username" hidden>
-        <label for="new-password">Contraseña nueva</label>
-        <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
-        <label for="new-password-2">Repítela</label>
-        <input id="new-password-2" name="password2" type="password" autocomplete="new-password" minlength="8" required>
-        <p class="hint" id="password-msg" role="status"></p>
-        <div class="dialog__actions">
-          <button type="button" class="btn btn--plain" id="btn-password-cancel">Cancelar</button>
-          <button type="submit" class="btn btn--primary">Guardar</button>
-        </div>
-      </form>
-    </dialog>
 
     <!-- La planilla -->
     <section id="planner" hidden>
@@ -150,7 +128,7 @@
           <form class="mini-form" id="income-form">
             <h3>Me llegó plata</h3>
             <label>Fecha <input type="date" name="day" required></label>
-            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="1.500.000" required></label>
+            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="1.500.000" required data-money></label>
             <label>Nota <input type="text" name="note" maxlength="100" placeholder="Opcional: utilidades de noviembre"></label>
             <button type="submit" class="btn btn--primary">Guardar</button>
           </form>
@@ -184,7 +162,7 @@
             <h3>Meter o sacar plata</h3>
             <label>Cajita <select name="box" required id="move-box"></select></label>
             <label>Fecha <input type="date" name="day" required></label>
-            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="500.000" required></label>
+            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="500.000" required data-money></label>
             <fieldset class="seg">
               <legend class="sr-only">¿Entra o sale?</legend>
               <label><input type="radio" name="kind" value="in" checked> Meto</label>

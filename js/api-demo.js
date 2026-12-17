@@ -22,14 +22,6 @@ export function onAuthChange() {}
 
 export async function sendLoginLink() {}
 export async function signInWithPassword() {}
-export async function setPassword() {}
-
-export async function signOut() {
-  localStorage.removeItem(KEY);
-  localStorage.removeItem(BOX_KEY);
-  localStorage.removeItem(INCOME_KEY);
-  window.location.search = '';
-}
 
 export async function loadEntries() {
   return new Map(Object.entries(read()));

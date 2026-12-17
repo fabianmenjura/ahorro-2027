@@ -46,6 +46,12 @@ export function buildYear(year = YEAR, quotas = WEEKDAY_QUOTAS) {
   return days;
 }
 
+/** Pone los puntos de miles a lo que se va escribiendo: "1500000" → "1.500.000". */
+export function groupThousands(text) {
+  const digits = String(text ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 /** Lo que escribió la persona para un día, o un día vacío. */
 export function entryOf(entries, iso) {
   return entries.get(iso) ?? { amount: 0, note: '', done: false };
@@ -176,27 +182,6 @@ export function summarizeQuarter(days, entries, quarter) {
   return summarizeDays(days.filter((d) => Math.floor(d.month / 3) + 1 === quarter), entries);
 }
 
-/** El año entero en CSV (separado por punto y coma, como lo abre Excel en español). */
-export function toCSV(days, entries) {
-  const quote = (text) => `"${String(text).replaceAll('"', '""')}"`;
-  const rows = [['Fecha', 'Día', 'Cuota', 'Acumulado esperado', 'Ahorro real', 'Acumulado real', 'Listo', 'Nota']];
-  let real = 0;
-  for (const day of days) {
-    const entry = entryOf(entries, day.iso);
-    real += entry.amount;
-    rows.push([
-      day.iso,
-      WEEKDAY_NAMES[day.weekday],
-      day.quota,
-      day.plannedCum,
-      entry.amount,
-      real,
-      entry.done ? 'Sí' : 'No',
-      quote(entry.note),
-    ]);
-  }
-  return rows.map((row) => row.join(';')).join('\r\n');
-}
 
 // ── Cajitas: dónde está guardada la plata y cuánto rinde cada mes ──
 

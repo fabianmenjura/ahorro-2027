@@ -44,14 +44,6 @@ export async function signInWithPassword(email, password) {
     : error.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : 'No se pudo entrar. Intenta de nuevo.');
 }
 
-/** Pone o cambia la contraseña de quien ya entró. */
-export async function setPassword(password) {
-  const { error } = await client.auth.updateUser({ password });
-  if (error) fail(error, error.code === 'weak_password' || error.status === 422
-    ? 'Esa contraseña no sirve: usa al menos 8 caracteres y que no sea la misma de antes.'
-    : 'No se pudo guardar la contraseña.');
-}
-
 /** Manda un enlace de entrada al correo (la primera vez, o si se olvidó la contraseña). */
 export async function sendLoginLink(email) {
   const { error } = await client.auth.signInWithOtp({
@@ -61,10 +53,6 @@ export async function sendLoginLink(email) {
   if (error) fail(error, error.status === 429
     ? 'Ya se mandaron varios enlaces. Espera unos minutos.'
     : 'No se pudo mandar el enlace. Revisa el correo.');
-}
-
-export async function signOut() {
-  await client.auth.signOut();
 }
 
 /** Lo escrito en el año, como Map("2027-01-01" → { amount, note, done }). */

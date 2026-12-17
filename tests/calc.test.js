@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildYear, daysBetween, dueDays, formatMoney, longestStreak, parseMoney,
-  realInterest, summarizeMonth, summarizeYear, toCSV,
+  realInterest, summarizeMonth, summarizeYear, groupThousands,
   boxBalanceAt, parseRate, summarizeBoxes, summarizeIncome,
 } from '../js/calc.js';
 
@@ -99,11 +99,13 @@ test('daysBetween cuenta días de calendario', () => {
   assert.equal(daysBetween('2026-12-31', '2027-01-01'), 1);
 });
 
-test('el CSV trae encabezado, 365 filas y escapa comillas de la nota', () => {
-  const csv = toCSV(days, entriesOf([['2027-01-01', { amount: 5, note: 'dijo "hola"' }]]));
-  const lines = csv.split('\r\n');
-  assert.equal(lines.length, 366);
-  assert.ok(lines[1].endsWith('"dijo ""hola"""'));
+test('los montos se escriben con puntos de miles', () => {
+  assert.equal(groupThousands('1500000'), '1.500.000');
+  assert.equal(groupThousands('1.500.0001'), '15.000.001');
+  assert.equal(groupThousands('$ 160000'), '160.000');
+  assert.equal(groupThousands('999'), '999');
+  assert.equal(groupThousands('0050000'), '50.000');
+  assert.equal(groupThousands(''), '');
 });
 
 test('una cajita al 9 % E.A. da un año exacto de intereses', () => {

@@ -328,16 +328,6 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .row-delete { background: none; border: 0; color: var(--muted); cursor: pointer; }
 .row-delete:hover { color: var(--bad); }
 
-.dialog {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 24px;
-  width: min(400px, calc(100% - 32px));
-}
-.dialog::backdrop { background: rgb(0 0 0 / 0.35); }
-.dialog h2 { font-size: 1.15rem; }
-.dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-
 /* ── Aviso ── */
 .toast {
   position: fixed;
