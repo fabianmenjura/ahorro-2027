@@ -133,9 +133,13 @@ function onDayChange(event) {
     next.note = input.value.trim().slice(0, 200);
   } else if (field === 'done') {
     next.done = input.checked;
+    const amountInput = input.closest('tr').querySelector('[data-field="amount"]');
     if (next.done && next.amount === 0) {
       next.amount = day.quota; // marcar listo un día vacío = ahorré la cuota
-      input.closest('tr').querySelector('[data-field="amount"]').value = day.quota.toLocaleString('es-CO');
+      amountInput.value = day.quota.toLocaleString('es-CO');
+    } else if (!next.done) {
+      next.amount = 0; // quitar «Listo» = ese día no se ahorró
+      amountInput.value = '';
     }
     input.closest('tr').classList.toggle('is-done', next.done);
   }
