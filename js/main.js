@@ -235,8 +235,35 @@ function bindEvents() {
 
 // ── Arranque ──
 
+const LOAD_TIMEOUT_MS = 15_000;
+
+/** La promesa, o un error si no llega a tiempo: la pantalla nunca se queda esperando muda. */
+function withTimeout(promise, ms, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function showLoadError(message) {
+  const retry = Object.assign(document.createElement('button'), {
+    type: 'button',
+    className: 'btn btn--primary',
+    textContent: 'Recargar',
+  });
+  retry.addEventListener('click', () => window.location.reload());
+  $('#loading').replaceChildren(`${message} `, retry);
+}
+
+// La entrada llega por dos lados (el arranque y el aviso de Supabase): la
+// segunda vez para la misma persona no hace nada.
+let enteredAs;
+
 async function enter(user) {
-  if (state.user?.id === user?.id && state.user) return;
+  const id = user?.id ?? null;
+  if (enteredAs !== undefined && enteredAs === id) return;
+  enteredAs = id;
   state.user = user;
   $('#user-bar').hidden = !user;
   if (!user) {
@@ -244,11 +271,14 @@ async function enter(user) {
     return;
   }
   $('#user-email').textContent = user.email;
+  $('#loading').textContent = 'Cargando…';
   show('loading');
   try {
-    state.entries = await api.loadEntries();
+    state.entries = await withTimeout(api.loadEntries(), LOAD_TIMEOUT_MS,
+      'Tus datos no cargaron a tiempo.');
   } catch (error) {
-    $('#loading').textContent = error.message;
+    enteredAs = undefined; // que un nuevo intento sí cargue
+    showLoadError(error.message);
     return;
   }
   readUrl();
@@ -257,6 +287,7 @@ async function enter(user) {
 }
 
 async function boot() {
+  $('#demo-band').hidden = !params.has('demo');
   bindEvents();
   $('#rate').value = String(state.rate);
   onRate(state.rate);

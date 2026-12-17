@@ -22,8 +22,18 @@ export async function currentUser() {
   return data.session?.user ?? null;
 }
 
+/**
+ * Avisa cuando entra o sale alguien. supabase-js corre este aviso con su
+ * candado de sesión tomado y espera a que termine: si desde aquí se le pide
+ * algo a la base (que necesita ese mismo candado), los dos se esperan para
+ * siempre y la página queda en «Cargando…». Por eso el aviso sale después,
+ * con setTimeout, ya con el candado suelto.
+ */
 export function onAuthChange(callback) {
-  client.auth.onAuthStateChange((_event, session) => callback(session?.user ?? null));
+  client.auth.onAuthStateChange((_event, session) => {
+    const user = session?.user ?? null;
+    setTimeout(() => callback(user), 0);
+  });
 }
 
 /** Manda un enlace de entrada al correo (sin contraseña). */
