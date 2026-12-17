@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildYear, dueDays, formatMoney, longestStreak, parseMoney,
-  projectInterest, summarizeMonth, summarizeYear, toCSV,
+  buildYear, daysBetween, dueDays, formatMoney, longestStreak, parseMoney,
+  realInterest, summarizeMonth, summarizeYear, toCSV,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -66,12 +66,36 @@ test('el balance compara lo ahorrado contra lo que tocaba a hoy', () => {
   assert.equal(s.activeWeek, 1);
 });
 
-test('el interés es cero al 0 % y positivo con tasa', () => {
-  const none = projectInterest(days, new Map(), 0);
-  assert.equal(none.deposits, 40_200_000);
-  assert.ok(Math.abs(none.interest) < 1e-6);
-  const nine = projectInterest(days, new Map(), 0.09);
-  assert.ok(nine.interest > 1_500_000 && nine.interest < 2_000_000, `interés: ${nine.interest}`);
+test('sin plata ahorrada no hay intereses', () => {
+  const r = realInterest(days, new Map(), 0.09, '2027-06-01');
+  assert.equal(r.saved, 0);
+  assert.equal(r.monthly, 0);
+  assert.equal(r.yearEnd, 0);
+});
+
+test('los intereses salen solo de lo ahorrado, desde el día que entró', () => {
+  const entries = entriesOf([['2027-01-01', { amount: 1_000_000, done: true }]]);
+  // Un año exacto después, al 9 % E.A., $1.000.000 son $1.090.000.
+  const r = realInterest(days, entries, 0.09, '2028-01-01');
+  assert.equal(r.saved, 1_000_000);
+  assert.ok(Math.abs(r.earned - 90_000) < 1, `ganado: ${r.earned}`);
+  // A mitad de año ya rindió algo, y al cierre rinde más.
+  const mid = realInterest(days, entries, 0.09, '2027-07-01');
+  assert.ok(mid.earned > 40_000 && mid.earned < 45_000, `ganado: ${mid.earned}`);
+  assert.ok(mid.yearEndInterest > mid.earned);
+  assert.ok(Math.abs(mid.monthly - (1_000_000 + mid.earned) * (1.09 ** (1 / 12) - 1)) < 1e-6);
+});
+
+test('lo adelantado antes de que empiece el año rinde desde hoy', () => {
+  const entries = entriesOf([['2027-03-01', { amount: 500_000, done: true }]]);
+  const r = realInterest(days, entries, 0.09, '2026-12-17');
+  assert.equal(r.earned, 0); // entró hoy: aún no ha rendido
+  assert.ok(r.yearEndInterest > 0.09 * 500_000); // más de un año completo hasta el 31 dic 2027
+});
+
+test('daysBetween cuenta días de calendario', () => {
+  assert.equal(daysBetween('2027-01-01', '2027-12-31'), 364);
+  assert.equal(daysBetween('2026-12-31', '2027-01-01'), 1);
 });
 
 test('el CSV trae encabezado, 365 filas y escapa comillas de la nota', () => {

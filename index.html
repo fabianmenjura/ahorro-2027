@@ -78,13 +78,14 @@
         </article>
 
         <article class="card">
-          <h2 class="card__label">Si lo guardas en una cuenta que paga</h2>
+          <h2 class="card__label">Tu plata en la cuenta</h2>
+          <p class="card__value" id="k-account">$0</p>
           <label class="rate" for="rate">
             <input type="range" id="rate" min="0" max="15" step="0.5" value="9">
             <output id="rate-out" for="rate">9 % E.A.</output>
           </label>
-          <p class="card__sub">Intereses del año: <strong id="k-interest">$0</strong></p>
-          <p class="card__sub">Terminarías con: <strong id="k-balance">$0</strong></p>
+          <p class="card__sub">Ya te ha dado: <strong id="k-earned">$0</strong> · al mes: <strong id="k-monthly">$0</strong></p>
+          <p class="card__sub">Al 31 dic, sin sumar más: <strong id="k-year-end">$0</strong></p>
         </article>
       </div>
 

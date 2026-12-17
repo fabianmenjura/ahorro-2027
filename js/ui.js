@@ -24,8 +24,8 @@ export function setText(selector, text) {
 
 const percent = (ratio) => `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`;
 
-/** Los cuatro indicadores de arriba. */
-export function renderKpis(summary, projection) {
+/** Los cuatro indicadores de arriba. `account` es lo que rinde la plata ya ahorrada. */
+export function renderKpis(summary, account) {
   setText('#k-saved', formatMoney(summary.saved));
   setText('#k-progress', percent(summary.progress));
   setText('#k-remaining', formatMoney(summary.remaining));
@@ -43,8 +43,10 @@ export function renderKpis(summary, projection) {
   setText('#k-done', summary.doneDays);
   setText('#k-streak', `${summary.streak} ${summary.streak === 1 ? 'día' : 'días'}`);
 
-  setText('#k-interest', `+${formatMoney(projection.interest)}`);
-  setText('#k-balance', formatMoney(projection.balance));
+  setText('#k-account', formatMoney(account.saved + account.earned));
+  setText('#k-earned', `+${formatMoney(account.earned)}`);
+  setText('#k-monthly', `+${formatMoney(account.monthly)}`);
+  setText('#k-year-end', `${formatMoney(account.yearEnd)} (+${formatMoney(account.yearEndInterest)})`);
 }
 
 export function renderMonthTabs(activeMonth) {

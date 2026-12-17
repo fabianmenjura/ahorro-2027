@@ -93,22 +93,40 @@ export function longestStreak(days, entries) {
   return best;
 }
 
+/** Días entre dos fechas "AAAA-MM-DD" (negativo si b es antes que a). */
+export function daysBetween(a, b) {
+  return (Date.parse(b) - Date.parse(a)) / DAY_MS;
+}
+
 /**
- * Lo que valdría el año en una cuenta que paga `rateEA` (0.09 = 9 % E.A.),
- * con interés diario compuesto. Cada día cuenta lo ahorrado si está listo;
- * si no, su cuota (es una proyección: supone que vas a cumplir lo que falta).
+ * Lo que rinde la plata que YA ahorraste en una cuenta que paga `rateEA`
+ * (0.09 = 9 % E.A.), con interés compuesto diario. Solo cuenta lo escrito:
+ * no supone cuotas futuras.
+ *
+ * Cada monto empieza a rendir el día que entró a la cuenta: su día de la
+ * planilla, o hoy si lo adelantaste (un día de la planilla que aún no llega).
  */
-export function projectInterest(days, entries, rateEA) {
-  const total = days.length;
-  let deposits = 0;
-  let balance = 0;
+export function realInterest(days, entries, rateEA, todayIso) {
+  const yearEnd = days[days.length - 1].iso;
+  const endIso = todayIso > yearEnd ? todayIso : yearEnd;
+  let saved = 0;
+  let balanceToday = 0;
+  let balanceAtEnd = 0;
   for (const day of days) {
-    const entry = entryOf(entries, day.iso);
-    const amount = entry.done ? entry.amount : day.quota;
-    deposits += amount;
-    balance += amount * (1 + rateEA) ** ((total - 1 - day.index) / 365);
+    const { amount } = entryOf(entries, day.iso);
+    if (!amount) continue;
+    const start = day.iso < todayIso ? day.iso : todayIso;
+    saved += amount;
+    balanceToday += amount * (1 + rateEA) ** (daysBetween(start, todayIso) / 365);
+    balanceAtEnd += amount * (1 + rateEA) ** (daysBetween(start, endIso) / 365);
   }
-  return { deposits, interest: balance - deposits, balance };
+  return {
+    saved,
+    earned: balanceToday - saved,                          // lo que ya te pagó la cuenta
+    monthly: balanceToday * ((1 + rateEA) ** (1 / 12) - 1), // lo que te da en un mes con lo de hoy
+    yearEnd: balanceAtEnd,                                  // al 31 dic, sin sumar nada más
+    yearEndInterest: balanceAtEnd - saved,
+  };
 }
 
 /** Suma lo planeado, lo ahorrado y los días listos de un grupo de días. */

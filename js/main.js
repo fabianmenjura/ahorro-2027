@@ -1,6 +1,6 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, projectInterest, summarizeYear, toCSV,
+  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, realInterest, summarizeYear, toCSV,
 } from './calc.js';
 import {
   $, dayRow, renderCumulative, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
@@ -61,7 +61,7 @@ function writeUrl() {
 function renderSummary() {
   renderKpis(
     summarizeYear(state.days, state.entries, state.todayIso),
-    projectInterest(state.days, state.entries, state.rate / 100),
+    realInterest(state.days, state.entries, state.rate / 100, state.todayIso),
   );
   renderMonthHead(state.days, state.entries, state.month);
   renderCumulative(state.days, state.entries);
