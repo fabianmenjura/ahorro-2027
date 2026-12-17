@@ -10,6 +10,7 @@ const params = new URLSearchParams(window.location.search);
 const api = params.has('demo') ? await import('./api-demo.js') : await import('./api.js');
 
 const RATE_KEY = 'ahorro-2027-rate';
+const VIEWS = ['dias', 'cajitas', 'perla', 'resumen'];
 const FILTERS = {
   all: () => true,
   pending: (_day, entry) => !entry.done,
@@ -23,14 +24,12 @@ const state = {
   entries: new Map(),
   todayIso: localIso(new Date()),
   month: 0,
-  view: 'daily',
+  view: 'dias',
   filter: 'all',
   rate: Number(localStorage.getItem(RATE_KEY) ?? 9),
   boxes: [],
   movements: [],
-  boxesOpen: false,
   incomes: [],
-  perlaOpen: false,
 };
 
 function localIso(date) {
@@ -49,18 +48,19 @@ function readUrl() {
   const month = Number(p.get('mes'));
   const thisYear = state.todayIso.startsWith(String(YEAR));
   state.month = month >= 1 && month <= 12 ? month - 1 : thisYear ? Number(state.todayIso.slice(5, 7)) - 1 : 0;
-  state.view = p.get('vista') === 'trimestres' ? 'quarters' : 'daily';
+  const view = p.get('vista');
+  // Las direcciones de antes (?vista=trimestres, ?cajitas=1, ?perla=1) siguen sirviendo.
+  state.view = VIEWS.includes(view) ? view
+    : view === 'trimestres' ? 'resumen'
+      : p.get('cajitas') === '1' ? 'cajitas'
+        : p.get('perla') === '1' ? 'perla' : 'dias';
   state.filter = p.get('filtro') in FILTERS ? p.get('filtro') : 'all';
-  state.boxesOpen = p.get('cajitas') === '1';
-  state.perlaOpen = p.get('perla') === '1';
 }
 
 function writeUrl() {
   const p = new URLSearchParams({ mes: String(state.month + 1) });
-  if (state.view === 'quarters') p.set('vista', 'trimestres');
+  if (state.view !== 'dias') p.set('vista', state.view);
   if (state.filter !== 'all') p.set('filtro', state.filter);
-  if (state.boxesOpen) p.set('cajitas', '1');
-  if (state.perlaOpen) p.set('perla', '1');
   const demo = params.has('demo') ? 'demo&' : '';
   window.history.pushState(null, '', `?${demo}${p}`);
 }
@@ -74,7 +74,7 @@ function renderSummary() {
   );
   renderMonthHead(state.days, state.entries, state.month);
   renderCumulative(state.days, state.entries);
-  if (state.view === 'quarters') renderQuarters(state.days, state.entries);
+  if (state.view === 'resumen') renderQuarters(state.days, state.entries);
 }
 
 function renderTable() {
@@ -95,20 +95,26 @@ function renderAll() {
   for (const chip of document.querySelectorAll('[data-filter]')) {
     chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filter));
   }
-  $('#btn-boxes').setAttribute('aria-expanded', String(state.boxesOpen));
-  $('#boxes').hidden = !state.boxesOpen;
-  if (state.boxesOpen) renderBoxesPanel();
-  $('#btn-perla').setAttribute('aria-expanded', String(state.perlaOpen));
-  $('#perla').hidden = !state.perlaOpen;
+  for (const panel of document.querySelectorAll('[data-view-panel]')) panel.hidden = panel.dataset.viewPanel !== state.view;
+  for (const card of document.querySelectorAll('[data-show]')) card.hidden = !card.dataset.show.split(' ').includes(state.view);
+  document.body.dataset.view = state.view;
+  if (state.view === 'cajitas') renderBoxesPanel();
   renderIncomePanel();
-  $('#view-daily').hidden = state.view !== 'daily';
-  $('#view-quarters').hidden = state.view !== 'quarters';
   renderTable();
   renderSummary();
+  // El mes activo, a la vista en la tira de meses (en el celular no caben todos).
+  $('#months [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+/** Al abrir el mes de hoy, lleva la lista a hoy: es el día que se viene a marcar. */
+function scrollToToday() {
+  if (state.view !== 'dias') return;
+  const row = $(`#days-body tr[data-iso="${state.todayIso}"]`);
+  row?.scrollIntoView({ block: 'center' });
 }
 
 function renderIncomePanel() {
-  renderIncome(summarizeIncome(state.incomes, state.todayIso), state.incomes, state.perlaOpen);
+  renderIncome(summarizeIncome(state.incomes, state.todayIso), state.incomes, state.view === 'perla');
 }
 
 async function onIncomeCreate(event) {
@@ -370,18 +376,6 @@ function bindEvents() {
   document.addEventListener('input', onMoneyInput);
   $('#rate').addEventListener('input', (e) => onRate(e.target.value));
 
-  $('#btn-boxes').addEventListener('click', () => {
-    state.boxesOpen = !state.boxesOpen;
-    writeUrl();
-    renderAll();
-    if (state.boxesOpen) $('#boxes').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  $('#btn-perla').addEventListener('click', () => {
-    state.perlaOpen = !state.perlaOpen;
-    writeUrl();
-    renderAll();
-    if (state.perlaOpen) $('#perla').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
   $('#income-form').addEventListener('submit', onIncomeCreate);
   $('#income-form').day.value = state.todayIso;
   $('#income-list').addEventListener('click', onIncomeListClick);
@@ -403,9 +397,15 @@ function bindEvents() {
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.addEventListener('click', (e) => {
       e.preventDefault();
+      if (state.view === tab.dataset.view) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       state.view = tab.dataset.view;
       writeUrl();
       renderAll();
+      window.scrollTo({ top: 0 });
+      scrollToToday();
     });
   }
   for (const chip of document.querySelectorAll('[data-filter]')) {
@@ -506,6 +506,7 @@ async function enter(user) {
   readUrl();
   show('planner');
   renderAll();
+  scrollToToday();
   // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
   try {
     const [{ boxes, movements }, incomes] = await withTimeout(
@@ -513,7 +514,7 @@ async function enter(user) {
     state.boxes = boxes;
     state.movements = movements;
     state.incomes = incomes;
-    if (state.boxesOpen) renderBoxesPanel();
+    if (state.view === 'cajitas') renderBoxesPanel();
     renderIncomePanel();
   } catch (error) {
     toast(error.message, 'error');

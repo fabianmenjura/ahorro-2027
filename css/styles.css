@@ -129,6 +129,7 @@ code { font-family: var(--mono); font-size: 0.9em; }
   color: var(--green-900);
 }
 .card__value small { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+.hint--lead { margin: 0 0 4px; }
 .card__value[data-tone='good'] { color: var(--good); }
 .card__value[data-tone='bad'] { color: var(--bad); }
 .card__sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
@@ -142,16 +143,30 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .rate output { font-family: var(--mono); font-weight: 700; color: var(--green-900); white-space: nowrap; }
 
 /* ── Vistas y meses ── */
-.views { display: flex; gap: 4px; margin: 24px 0 12px; border-bottom: 1px solid var(--border); }
-.views__tab {
+.sections { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid var(--border); }
+.sections__tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 14px;
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+  -webkit-tap-highlight-color: transparent;
 }
-.views__tab[aria-current='page'] { color: var(--green-900); border-color: var(--green-900); }
+.sections__tab svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sections__tab[aria-current='page'] { color: var(--green-900); border-color: var(--green-900); }
+.top__long { white-space: nowrap; }
 
 .months { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
 .months__tab {
@@ -225,7 +240,51 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .days input.money { text-align: right; font-family: var(--mono); max-width: 130px; }
 .days input.note { min-width: 160px; }
-.days input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--green-900); cursor: pointer; }
+.check {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.check input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.check__box {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, var(--green-700) 55%, var(--border));
+  border-radius: 7px;
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+.check__box::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+  opacity: 0;
+}
+.check input:checked + .check__box { background: var(--green-900); border-color: var(--green-900); }
+.check input:checked + .check__box::after { opacity: 1; }
+.check input:focus-visible + .check__box { outline: 3px solid color-mix(in srgb, var(--green-700) 45%, transparent); outline-offset: 2px; }
+
+.day__name { white-space: nowrap; }
+.day__today {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--green-900);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+.day__quota { display: none; }
 .empty { padding: 20px; text-align: center; color: var(--muted); margin: 0; }
 
 /* ── Trimestres ── */
@@ -252,9 +311,6 @@ code { font-family: var(--mono); font-size: 0.9em; }
 .btn--soft:hover { background: color-mix(in srgb, var(--green-100) 70%, var(--green-700)); color: #fff; }
 .btn--plain { background: var(--surface); color: var(--green-900); border-color: var(--border); }
 .btn--plain:hover { border-color: var(--green-700); }
-.card__toggle { margin-top: 10px; width: 100%; }
-.card__toggle span { display: inline-block; transition: transform 0.15s; }
-.card__toggle[aria-expanded='true'] span { transform: rotate(180deg); }
 .link {
   font: inherit;
   background: none;
@@ -345,20 +401,131 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .toast[data-kind='error'] { background: var(--bad); }
 
-/* ── Celular: se esconde lo que se puede calcular de cabeza ── */
+/* ── Pantallas medianas: lo que se puede calcular de cabeza se esconde ── */
 @media (max-width: 760px) {
   .col-wide { display: none; }
 }
-@media (max-width: 480px) {
-  .col-mid, .top__user { display: none; }
-  .card__value { font-size: 1.35rem; }
+
+/* ── Celular: secciones abajo, al alcance del pulgar, y todo grande para el dedo ── */
+@media (max-width: 640px) {
+  .top__inner { padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .top__title { font-size: 1.1rem; }
+  .top__long, .top__user { display: none; }
+  .page { padding: 12px 12px calc(88px + env(safe-area-inset-bottom)); }
+  .narrow { margin: 16px auto; }
+  .panel { padding: 20px 16px; }
+
+  .sections {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+    box-shadow: 0 -4px 18px rgb(0 0 0 / 0.06);
+  }
+  .sections__tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 4px 2px;
+    margin: 0;
+    border: 0;
+    border-radius: 12px;
+    font-size: 0.72rem;
+  }
+  .sections__tab svg {
+    width: 44px;
+    height: 28px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    box-sizing: border-box;
+    transition: background 0.15s;
+  }
+  .sections__tab[aria-current='page'] svg { background: var(--green-100); }
+
+  .kpis { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .card { padding: 12px 14px; }
+  .card--wide { grid-column: 1 / -1; }
+  .card__value { font-size: 1.3rem; margin: 4px 0; }
+  .card__sub { font-size: 0.78rem; }
+  .card__extra { display: none; }
+  .rate output { font-size: 0.9rem; }
+  .quarters { gap: 8px; grid-template-columns: repeat(2, 1fr); }
+
+  .month-head { margin: 14px 0 8px; gap: 8px; flex-wrap: nowrap; }
+  .month-head h2 { font-size: 1.05rem; }
+  .month-head .btn { flex: none; padding: 8px 12px; }
+  .months { margin: 14px -12px 0; padding: 0 12px 4px; scrollbar-width: none; }
+  .months::-webkit-scrollbar { display: none; }
+  .months__tab { padding: 8px 14px; font-size: 0.9rem; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px 10px; padding: 0 12px 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 8px 14px; font-size: 0.85rem; }
+
+  /* Los días: un renglón por día que se toca, no una tabla que se corre de lado */
+  .days--list thead { display: none; }
+  .days--list, .days--list tbody { display: block; }
+  .days--list tr {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .days--list tr:last-child { border-bottom: 0; }
+  .days--list th, .days--list td { padding: 0; border: 0; }
+  .days--list .col-quota, .days--list .col-mid, .days--list .col-wide { display: none; }
+  .days--list th { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; font-size: 0.95rem; }
+  .days--list .day__quota { display: block; flex-basis: 100%; font-size: 0.78rem; font-weight: 400; color: var(--muted); font-family: var(--mono); }
+  .days--list .day__today { margin-left: 0; }
+  .days--list tr.is-today { box-shadow: inset 4px 0 0 var(--green-700); }
+  .days--list tr.is-today th { box-shadow: none; }
+  .days--list input.money { width: 128px; max-width: none; min-width: 0; min-height: 44px; font-size: 16px; }
+  .check { width: 44px; height: 44px; }
+  .check__box { width: 28px; height: 28px; border-radius: 9px; }
+  .check__box::after { width: 7px; height: 13px; }
+
+  /* Formularios: letra de 16 px (el iPhone no se acerca solo) y botones para el dedo */
+  .login input, .mini-form input[type='text'], .mini-form input[type='date'], .mini-form select {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .btn { min-height: 44px; }
+  .mini-form .btn, .login .btn { width: 100%; min-height: 48px; font-size: 1rem; }
+  .seg label { min-height: 40px; font-size: 0.95rem; }
+  .seg input { width: 20px; height: 20px; accent-color: var(--green-900); }
+
+  .boxes { margin-top: 12px; padding: 14px; }
+  .boxes__forms { margin-top: 12px; }
+  .mini-form { padding: 12px; }
+  .box__rate input { font-size: 16px; width: 76px; min-height: 36px; }
+  .boxes .days { font-size: 0.82rem; }
+  .boxes .days th, .boxes .days td { padding: 8px 10px; }
+  .boxes .days tbody th { position: sticky; left: 0; background: inherit; }
+  .row-delete { min-width: 40px; min-height: 40px; }
+
+  .month-bars { gap: 4px; padding: 12px 8px; }
+  .mbar__track { height: 120px; }
+
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar span, .card__toggle span { transition: none; }
+  .bar span, .check__box, .sections__tab svg { transition: none; }
 }
 
 @media print {
-  .top__actions, .views, .months, .filters, #btn-fill-month, .rate input, .card__toggle, .boxes__forms { display: none !important; }
+  .top__actions, .sections, .months, .filters, #btn-fill-month, .rate input, .boxes__forms { display: none !important; }
   body { background: #fff; }
 }

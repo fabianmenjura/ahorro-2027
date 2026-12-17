@@ -70,8 +70,11 @@ export function dayRow(day, entry, todayIso) {
     dataset: { iso: day.iso },
     className: [entry.done && 'is-done', strong && 'is-strong', day.iso === todayIso && 'is-today'].filter(Boolean).join(' '),
   },
-  el('th', { scope: 'row' }, label, strong ? el('span', { className: 'star', title: 'Día fuerte' }, ' ★') : null),
-  el('td', { className: 'num' }, formatMoney(day.quota)),
+  el('th', { scope: 'row' },
+    el('span', { className: 'day__name' }, label, strong ? el('span', { className: 'star', title: 'Día fuerte' }, ' ★') : null),
+    day.iso === todayIso ? el('span', { className: 'day__today' }, 'Hoy') : null,
+    el('span', { className: 'day__quota' }, `Cuota ${formatMoney(day.quota)}`)),
+  el('td', { className: 'num col-quota' }, formatMoney(day.quota)),
   el('td', { className: 'num col-wide muted' }, formatMoney(day.plannedCum)),
   el('td', { className: 'num' }, el('input', {
     className: 'money',
@@ -92,12 +95,14 @@ export function dayRow(day, entry, todayIso) {
     'aria-label': `Nota del ${label}`,
     dataset: { iso: day.iso, field: 'note' },
   })),
-  el('td', { className: 'center' }, el('input', {
-    type: 'checkbox',
-    checked: entry.done,
-    'aria-label': `${label} listo`,
-    dataset: { iso: day.iso, field: 'done' },
-  })));
+  el('td', { className: 'center' }, el('label', { className: 'check' },
+    el('input', {
+      type: 'checkbox',
+      checked: entry.done,
+      'aria-label': `${label} listo`,
+      dataset: { iso: day.iso, field: 'done' },
+    }),
+    el('span', { className: 'check__box', 'aria-hidden': 'true' }))));
 }
 
 /** Pone el «Llevo» (acumulado real) en los renglones visibles. */
