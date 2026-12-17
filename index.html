@@ -109,11 +109,14 @@
           <p class="card__sub"><span id="k-progress">0 %</span> de la meta · faltan <strong id="k-remaining">$0</strong></p>
         </article>
 
-        <article class="card">
-          <h2 class="card__label">Contra el plan</h2>
-          <p class="card__value" id="k-variance">$0</p>
-          <p class="card__sub" id="k-variance-sub">Lo que tocaba a hoy: $0</p>
-          <p class="card__sub">Semana <span id="k-week-n">1</span>: <strong id="k-week">$0 de $0</strong></p>
+        <article class="card card--perla">
+          <h2 class="card__label">La Perla</h2>
+          <p class="card__value" id="p-total">$0</p>
+          <p class="card__sub">Este mes: <strong id="p-this">$0</strong> · mes pasado: <strong id="p-last">$0</strong></p>
+          <p class="card__sub" id="p-average">Aparte del ahorro: lo que te llega del negocio.</p>
+          <button type="button" class="btn btn--soft card__toggle" id="btn-perla" aria-expanded="false" aria-controls="perla">
+            Mes a mes <span aria-hidden="true">▾</span>
+          </button>
         </article>
 
         <article class="card">
@@ -137,6 +140,33 @@
           </button>
         </article>
       </div>
+
+      <!-- La Perla: la plata que llega del negocio, aparte de todo lo demás -->
+      <section class="boxes" id="perla" hidden aria-labelledby="perla-title">
+        <h2 id="perla-title">La Perla</h2>
+        <p class="hint">Lo que te va llegando del negocio. Va aparte: no suma al ahorro ni a las cajitas.</p>
+
+        <div class="boxes__forms">
+          <form class="mini-form" id="income-form">
+            <h3>Me llegó plata</h3>
+            <label>Fecha <input type="date" name="day" required></label>
+            <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="1.500.000" required></label>
+            <label>Nota <input type="text" name="note" maxlength="100" placeholder="Opcional: utilidades de noviembre"></label>
+            <button type="submit" class="btn btn--primary">Guardar</button>
+          </form>
+        </div>
+
+        <h3 class="section-title">Mes a mes</h3>
+        <div class="table-wrap">
+          <table class="days" id="income-months"></table>
+          <p class="empty" id="income-empty">Cuando anotes la primera plata que te llega, aquí sale el total de cada mes.</p>
+        </div>
+
+        <h3 class="section-title">Lo que ha llegado</h3>
+        <div class="table-wrap">
+          <table class="days" id="income-list"></table>
+        </div>
+      </section>
 
       <!-- Cajitas: dónde está la plata y cuánto rinde cada mes -->
       <section class="boxes" id="boxes" hidden aria-labelledby="boxes-title">

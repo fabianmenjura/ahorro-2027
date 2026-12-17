@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   buildYear, daysBetween, dueDays, formatMoney, longestStreak, parseMoney,
   realInterest, summarizeMonth, summarizeYear, toCSV,
-  boxBalanceAt, parseRate, summarizeBoxes,
+  boxBalanceAt, parseRate, summarizeBoxes, summarizeIncome,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -147,4 +147,20 @@ test('parseRate acepta coma o punto y rechaza lo raro', () => {
   assert.equal(parseRate('9 %'), 9);
   assert.equal(parseRate('abc'), null);
   assert.equal(parseRate('80'), null);
+});
+
+test('La Perla suma por mes y separa este mes del pasado', () => {
+  const s = summarizeIncome([
+    { day: '2027-01-10', amount: 1_000_000 },
+    { day: '2027-01-25', amount: 500_000 },
+    { day: '2027-02-15', amount: 2_000_000 },
+    { day: '2027-03-01', amount: 300_000 },
+  ], '2027-03-05');
+  assert.equal(s.total, 3_800_000);
+  assert.equal(s.thisMonth, 300_000);
+  assert.equal(s.lastMonth, 2_000_000);
+  assert.equal(s.average, 1_750_000); // (1.500.000 + 2.000.000) / 2: el mes en curso no cuenta
+  assert.deepEqual(s.months.map((m) => [m.iso, m.total, m.count]),
+    [['2027-03-01', 300_000, 1], ['2027-02-01', 2_000_000, 1], ['2027-01-01', 1_500_000, 2]]);
+  assert.equal(summarizeIncome([], '2027-03-05').total, 0);
 });

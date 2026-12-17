@@ -127,3 +127,26 @@ export async function deleteMovement(id) {
   const { error } = await client.from('box_movements').delete().eq('id', id);
   if (error) fail(error, 'No se pudo borrar el movimiento.');
 }
+
+// ── La Perla ──
+
+const toIncome = (row) => ({ id: row.id, day: row.day, amount: Number(row.amount), note: row.note });
+
+export async function loadIncome() {
+  const { data, error } = await client.from('business_income')
+    .select('id, day, amount, note').order('day').order('created_at');
+  if (error) fail(error, 'No se pudo cargar lo de La Perla.');
+  return data.map(toIncome);
+}
+
+export async function addIncome({ day, amount, note }) {
+  const { data, error } = await client.from('business_income')
+    .insert({ day, amount, note }).select('id, day, amount, note').single();
+  if (error) fail(error, 'No se pudo guardar.');
+  return toIncome(data);
+}
+
+export async function deleteIncome(id) {
+  const { error } = await client.from('business_income').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo borrar.');
+}

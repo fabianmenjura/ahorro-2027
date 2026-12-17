@@ -27,6 +27,7 @@ export async function setPassword() {}
 export async function signOut() {
   localStorage.removeItem(KEY);
   localStorage.removeItem(BOX_KEY);
+  localStorage.removeItem(INCOME_KEY);
   window.location.search = '';
 }
 
@@ -94,4 +95,33 @@ export async function deleteMovement(id) {
   const data = readBoxes();
   data.movements = data.movements.filter((m) => m.id !== id);
   writeBoxes(data);
+}
+
+// ── La Perla (en este navegador) ──
+
+const INCOME_KEY = 'ahorro-2027-demo-perla';
+
+function readIncome() {
+  try {
+    return JSON.parse(localStorage.getItem(INCOME_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadIncome() {
+  return readIncome();
+}
+
+export async function addIncome(income) {
+  const list = readIncome();
+  const saved = { id: crypto.randomUUID(), ...income };
+  list.push(saved);
+  list.sort((a, b) => a.day.localeCompare(b.day));
+  localStorage.setItem(INCOME_KEY, JSON.stringify(list));
+  return saved;
+}
+
+export async function deleteIncome(id) {
+  localStorage.setItem(INCOME_KEY, JSON.stringify(readIncome().filter((i) => i.id !== id)));
 }

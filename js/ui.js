@@ -38,15 +38,6 @@ export function renderKpis(summary, account) {
   setText('#k-remaining', formatMoney(summary.remaining));
   $('#k-bar').style.width = `${summary.progress * 100}%`;
 
-  const variance = $('#k-variance');
-  variance.textContent = (summary.variance > 0 ? '+' : '') + formatMoney(summary.variance);
-  variance.dataset.tone = summary.variance > 0 ? 'good' : summary.variance < 0 ? 'bad' : '';
-  setText('#k-variance-sub', summary.plannedToDate === 0
-    ? 'El año aún no empieza: todo lo que guardes va adelantado.'
-    : `Lo que tocaba a hoy: ${formatMoney(summary.plannedToDate)}`);
-  setText('#k-week-n', summary.activeWeek);
-  setText('#k-week', `${formatMoney(summary.week.saved)} de ${formatMoney(summary.week.planned)}`);
-
   setText('#k-done', summary.doneDays);
   setText('#k-streak', `${summary.streak} ${summary.streak === 1 ? 'día' : 'días'}`);
 
@@ -213,6 +204,51 @@ export function renderBoxes(summary, movements) {
       el('td', { className: 'col-wide' }, m.note),
       el('td', { className: 'center' }, el('button', {
         type: 'button', className: 'row-delete', dataset: { deleteMove: m.id }, 'aria-label': 'Borrar movimiento',
+      }, '✕'))))),
+  );
+}
+
+/** La tarjeta de La Perla y, si está abierto, su mes a mes. */
+export function renderIncome(summary, incomes, open) {
+  setText('#p-total', formatMoney(summary.total));
+  setText('#p-this', formatMoney(summary.thisMonth));
+  setText('#p-last', formatMoney(summary.lastMonth));
+  setText('#p-average', summary.average
+    ? `Promedio por mes: ${formatMoney(summary.average)}`
+    : 'Aparte del ahorro: lo que te llega del negocio.');
+  if (!open) return;
+
+  const { months } = summary;
+  $('#income-empty').hidden = months.length > 0;
+  $('#income-months').hidden = months.length === 0;
+  $('#income-list').hidden = months.length === 0;
+  $('#income-months').replaceChildren(
+    el('thead', {}, el('tr', {},
+      el('th', { scope: 'col' }, 'Mes'),
+      el('th', { scope: 'col', className: 'num' }, 'Pagos'),
+      el('th', { scope: 'col', className: 'num' }, 'Total'))),
+    el('tbody', {}, ...months.map((m) => el('tr', {},
+      el('th', { scope: 'row' }, monthLabel(m.iso)),
+      el('td', { className: 'num' }, String(m.count)),
+      el('td', { className: 'num total' }, formatMoney(m.total))))),
+    el('tfoot', {}, el('tr', { className: 'is-current' },
+      el('th', { scope: 'row' }, 'Total'),
+      el('td', { className: 'num' }, String(incomes.length)),
+      el('td', { className: 'num total' }, formatMoney(summary.total)))),
+  );
+
+  $('#income-list').replaceChildren(
+    el('thead', {}, el('tr', {},
+      el('th', { scope: 'col' }, 'Fecha'),
+      el('th', { scope: 'col', className: 'num' }, 'Monto'),
+      el('th', { scope: 'col', className: 'col-wide' }, 'Nota'),
+      el('th', { scope: 'col' }, el('span', { className: 'sr-only' }, 'Borrar')))),
+    el('tbody', {}, ...[...incomes].reverse().map((i) => el('tr', {},
+      el('th', { scope: 'row' }, dayLabel(i.day)),
+      el('td', { className: 'num' }, formatMoney(i.amount)),
+      el('td', { className: 'col-wide' }, i.note),
+      el('td', { className: 'center' }, el('button', {
+        type: 'button', className: 'row-delete', dataset: { deleteIncome: i.id }, 'aria-label': 'Borrar',
       }, '✕'))))),
   );
 }

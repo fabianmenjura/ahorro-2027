@@ -1,9 +1,9 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeYear, toCSV,
+  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, toCSV,
 } from './calc.js';
 import {
-  $, dayRow, renderBoxes, renderCumulative, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
+  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -29,6 +29,8 @@ const state = {
   boxes: [],
   movements: [],
   boxesOpen: false,
+  incomes: [],
+  perlaOpen: false,
 };
 
 function localIso(date) {
@@ -50,6 +52,7 @@ function readUrl() {
   state.view = p.get('vista') === 'trimestres' ? 'quarters' : 'daily';
   state.filter = p.get('filtro') in FILTERS ? p.get('filtro') : 'all';
   state.boxesOpen = p.get('cajitas') === '1';
+  state.perlaOpen = p.get('perla') === '1';
 }
 
 function writeUrl() {
@@ -57,6 +60,7 @@ function writeUrl() {
   if (state.view === 'quarters') p.set('vista', 'trimestres');
   if (state.filter !== 'all') p.set('filtro', state.filter);
   if (state.boxesOpen) p.set('cajitas', '1');
+  if (state.perlaOpen) p.set('perla', '1');
   const demo = params.has('demo') ? 'demo&' : '';
   window.history.pushState(null, '', `?${demo}${p}`);
 }
@@ -94,10 +98,56 @@ function renderAll() {
   $('#btn-boxes').setAttribute('aria-expanded', String(state.boxesOpen));
   $('#boxes').hidden = !state.boxesOpen;
   if (state.boxesOpen) renderBoxesPanel();
+  $('#btn-perla').setAttribute('aria-expanded', String(state.perlaOpen));
+  $('#perla').hidden = !state.perlaOpen;
+  renderIncomePanel();
   $('#view-daily').hidden = state.view !== 'daily';
   $('#view-quarters').hidden = state.view !== 'quarters';
   renderTable();
   renderSummary();
+}
+
+function renderIncomePanel() {
+  renderIncome(summarizeIncome(state.incomes, state.todayIso), state.incomes, state.perlaOpen);
+}
+
+async function onIncomeCreate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const amount = parseMoney(form.amount.value);
+  if (!amount) {
+    toast('Escribe el monto, por ejemplo 1.500.000', 'error');
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const saved = await api.addIncome({ day: form.day.value, amount, note: form.note.value.trim() });
+    state.incomes.push(saved);
+    state.incomes.sort((a, b) => a.day.localeCompare(b.day));
+    renderIncomePanel();
+    form.amount.value = '';
+    form.note.value = '';
+    toast(`La Perla: anotados ${amount.toLocaleString('es-CO')}.`);
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function onIncomeListClick(event) {
+  const button = event.target.closest('[data-delete-income]');
+  if (!button || !window.confirm('¿Borrar esta entrada de La Perla?')) return;
+  const id = button.dataset.deleteIncome;
+  try {
+    await api.deleteIncome(id);
+    state.incomes = state.incomes.filter((i) => i.id !== id);
+    renderIncomePanel();
+    toast('Borrado.');
+  } catch (error) {
+    toast(error.message, 'error');
+  }
 }
 
 function renderBoxesPanel() {
@@ -318,6 +368,15 @@ function bindEvents() {
     renderAll();
     if (state.boxesOpen) $('#boxes').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  $('#btn-perla').addEventListener('click', () => {
+    state.perlaOpen = !state.perlaOpen;
+    writeUrl();
+    renderAll();
+    if (state.perlaOpen) $('#perla').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#income-form').addEventListener('submit', onIncomeCreate);
+  $('#income-form').day.value = state.todayIso;
+  $('#income-list').addEventListener('click', onIncomeListClick);
   $('#box-form').addEventListener('submit', onBoxCreate);
   $('#move-form').addEventListener('submit', onMoveCreate);
   $('#move-form').day.value = state.todayIso;
@@ -469,10 +528,13 @@ async function enter(user) {
   renderAll();
   // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
   try {
-    const { boxes, movements } = await withTimeout(api.loadBoxes(), LOAD_TIMEOUT_MS, 'Tus cajitas no cargaron a tiempo.');
+    const [{ boxes, movements }, incomes] = await withTimeout(
+      Promise.all([api.loadBoxes(), api.loadIncome()]), LOAD_TIMEOUT_MS, 'Tus cajitas no cargaron a tiempo.');
     state.boxes = boxes;
     state.movements = movements;
+    state.incomes = incomes;
     if (state.boxesOpen) renderBoxesPanel();
+    renderIncomePanel();
   } catch (error) {
     toast(error.message, 'error');
   }

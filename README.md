@@ -29,6 +29,7 @@ js/main.js             arranque, estado y eventos
 js/config.js           URL y llave pública de Supabase
 supabase/schema.sql    la tabla y su seguridad por usuario
 supabase/cajitas.sql   las cajitas de ahorro y sus movimientos
+supabase/la-perla.sql  la plata que llega de La Perla (aparte del ahorro)
 tests/calc.test.js     pruebas de los cálculos (node --test)
 .github/workflows/     pruebas + publicación en cada push a main
 ```
@@ -53,7 +54,7 @@ Reglas que sigue el código:
 ### 1. Supabase (la base)
 
 1. Crea una cuenta en <https://supabase.com> y un proyecto nuevo (plan Free).
-2. **SQL Editor › New query**: pega el contenido de `supabase/schema.sql` y dale **Run**. Luego, igual, `supabase/cajitas.sql`.
+2. **SQL Editor › New query**: pega el contenido de `supabase/schema.sql` y dale **Run**. Luego, igual, `supabase/cajitas.sql` y `supabase/la-perla.sql`.
 3. **Project Settings › API**: copia la **Project URL** y la llave **anon / publishable**
    en `js/config.js`. La llave `service_role` / `secret` **no** va ahí.
 4. **Authentication › URL Configuration**: en **Site URL** pon la dirección
