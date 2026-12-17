@@ -287,6 +287,9 @@ async function enter(user) {
 }
 
 async function boot() {
+  // Desde aquí la app maneja sus propios errores; el vigilante de index.html
+  // queda solo para lo que falle antes (un archivo que no bajó).
+  $('#loading').dataset.busy = '1';
   $('#demo-band').hidden = !params.has('demo');
   bindEvents();
   $('#rate').value = String(state.rate);
@@ -296,7 +299,14 @@ async function boot() {
     return;
   }
   api.onAuthChange((user) => enter(user));
-  await enter(await api.currentUser());
+  let user;
+  try {
+    user = await withTimeout(api.currentUser(), LOAD_TIMEOUT_MS, 'No se pudo revisar tu sesión.');
+  } catch (error) {
+    showLoadError(error.message);
+    return;
+  }
+  await enter(user);
 }
 
 boot();

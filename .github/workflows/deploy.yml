@@ -41,6 +41,18 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html css js _site/
+      # GitHub Pages deja cada archivo 10 min en el navegador, cada uno por su
+      # lado: un main.js nuevo con un calc.js viejo no arranca. Cada publicación
+      # les pone su versión a los imports, al CSS y a main.js, así un navegador
+      # nunca mezcla archivos de dos publicaciones.
+      - name: Ponerle versión a los archivos
+        run: |
+          VER="${GITHUB_SHA::8}"
+          sed -i -E "s#(from '\./[a-z-]+\.js)'#\1?v=${VER}'#g; s#(import\('\./[a-z-]+\.js)'\)#\1?v=${VER}')#g" _site/js/*.js
+          sed -i -E "s#(src=\"js/main\.js)\"#\1?v=${VER}\"#; s#(href=\"css/styles\.css)\"#\1?v=${VER}\"#" _site/index.html
+          if grep -nE "(from|import\() ?'\./[a-z-]+\.js'" _site/js/*.js; then echo "Quedó un import sin versión" >&2; exit 1; fi
+          grep -q "js/main.js?v=${VER}" _site/index.html
+          grep -q "css/styles.css?v=${VER}" _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

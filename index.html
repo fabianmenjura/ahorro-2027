@@ -7,6 +7,29 @@
   <title>Ahorro 2027 · Meta $40.000.000</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Vigilante del arranque (sin módulos, corre antes que todo): si la app no
+    // llega a mostrar nada porque un archivo no bajó o el código falló, la
+    // pantalla lo dice y ofrece recargar, en vez de quedarse en «Cargando…».
+    (function () {
+      var failed = false;
+      function fail() {
+        var box = document.getElementById('loading');
+        if (failed || !box || box.hidden || box.dataset.busy === '1') return;
+        failed = true;
+        box.textContent = 'No se pudo abrir la planilla. ';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn--primary';
+        btn.textContent = 'Recargar';
+        btn.onclick = function () { location.reload(); };
+        box.appendChild(btn);
+      }
+      window.addEventListener('error', function (e) { if (e.target === window || e.target.tagName === 'SCRIPT') fail(); }, true);
+      window.addEventListener('unhandledrejection', fail);
+      setTimeout(fail, 20000);
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
