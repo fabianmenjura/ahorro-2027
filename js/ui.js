@@ -215,12 +215,16 @@ export function renderBoxes(summary, movements) {
 
 /** La tarjeta de La Perla y, si está abierto, su mes a mes. */
 export function renderIncome(summary, incomes, open) {
-  setText('#p-total', formatMoney(summary.total));
-  setText('#p-this', formatMoney(summary.thisMonth));
-  setText('#p-last', formatMoney(summary.lastMonth));
+  const signed = (n) => (n < 0 ? `− ${formatMoney(-n)}` : formatMoney(n));
+  setText('#p-total', signed(summary.total.net));
+  $('#p-total').dataset.tone = summary.total.net < 0 ? 'bad' : '';
+  setText('#p-in', formatMoney(summary.total.in));
+  setText('#p-out', formatMoney(summary.total.out));
+  setText('#p-this', signed(summary.thisMonth.net));
+  setText('#p-last', signed(summary.lastMonth.net));
   setText('#p-average', summary.average
-    ? `Promedio por mes: ${formatMoney(summary.average)}`
-    : 'Aparte del ahorro: lo que te llega del negocio.');
+    ? `Neto promedio por mes: ${signed(summary.average)}`
+    : 'Aparte del ahorro: lo que entra y sale del negocio.');
   if (!open) return;
 
   const { months } = summary;
@@ -230,16 +234,11 @@ export function renderIncome(summary, incomes, open) {
   $('#income-months').replaceChildren(
     el('thead', {}, el('tr', {},
       el('th', { scope: 'col' }, 'Mes'),
-      el('th', { scope: 'col', className: 'num' }, 'Pagos'),
-      el('th', { scope: 'col', className: 'num' }, 'Total'))),
-    el('tbody', {}, ...months.map((m) => el('tr', {},
-      el('th', { scope: 'row' }, monthLabel(m.iso)),
-      el('td', { className: 'num' }, String(m.count)),
-      el('td', { className: 'num total' }, formatMoney(m.total))))),
-    el('tfoot', {}, el('tr', { className: 'is-current' },
-      el('th', { scope: 'row' }, 'Total'),
-      el('td', { className: 'num' }, String(incomes.length)),
-      el('td', { className: 'num total' }, formatMoney(summary.total)))),
+      el('th', { scope: 'col', className: 'num' }, 'Entró'),
+      el('th', { scope: 'col', className: 'num' }, 'Salió'),
+      el('th', { scope: 'col', className: 'num' }, 'Neto'))),
+    el('tbody', {}, ...months.map((m) => monthRow(monthLabel(m.iso), m, signed))),
+    el('tfoot', {}, monthRow('Total', summary.total, signed, 'is-current')),
   );
 
   $('#income-list').replaceChildren(
@@ -250,12 +249,20 @@ export function renderIncome(summary, incomes, open) {
       el('th', { scope: 'col' }, el('span', { className: 'sr-only' }, 'Borrar')))),
     el('tbody', {}, ...[...incomes].reverse().map((i) => el('tr', {},
       el('th', { scope: 'row' }, dayLabel(i.day)),
-      el('td', { className: 'num' }, formatMoney(i.amount)),
+      el('td', { className: `num ${i.amount < 0 ? 'is-out' : 'is-in'}` }, i.amount < 0 ? `− ${formatMoney(-i.amount)}` : `+ ${formatMoney(i.amount)}`),
       el('td', { className: 'col-wide' }, i.note),
       el('td', { className: 'center' }, el('button', {
         type: 'button', className: 'row-delete', dataset: { deleteIncome: i.id }, 'aria-label': 'Borrar',
       }, '✕'))))),
   );
+}
+
+function monthRow(label, m, signed, className = '') {
+  return el('tr', { className },
+    el('th', { scope: 'row' }, label),
+    el('td', { className: 'num is-in' }, m.in ? formatMoney(m.in) : '—'),
+    el('td', { className: 'num is-out' }, m.out ? formatMoney(m.out) : '—'),
+    el('td', { className: `num total ${m.net < 0 ? 'is-out' : ''}` }, signed(m.net)));
 }
 
 let toastTimer;

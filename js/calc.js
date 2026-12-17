@@ -276,32 +276,39 @@ export function parseRate(text) {
   return rate <= 50 ? rate : null;
 }
 
-// ── La Perla: la plata que llega de ese negocio (aparte de la planilla) ──
+// ── La Perla: la plata que entra y sale de ese negocio (aparte de la planilla) ──
 
 /**
- * incomes: [{ day, amount }]. Devuelve el total, el de este mes y el del
- * pasado, y cada mes con lo que llegó (del más reciente al más viejo).
+ * incomes: [{ day, amount }], amount > 0 si entró y < 0 si salió.
+ * Cada mes (del más reciente al más viejo) y el total, con lo que entró, lo
+ * que salió y el neto; este mes y el pasado, y el neto promedio de los meses
+ * ya cerrados.
  */
 export function summarizeIncome(incomes, todayIso) {
+  const empty = (iso) => ({ iso, in: 0, out: 0, net: 0, count: 0 });
+  const add = (acc, amount) => {
+    if (amount > 0) acc.in += amount;
+    else acc.out -= amount;
+    acc.net += amount;
+    acc.count += 1;
+  };
   const byMonth = new Map();
-  let total = 0;
+  const total = empty(null);
   for (const { day, amount } of incomes) {
     const key = `${day.slice(0, 7)}-01`;
-    const month = byMonth.get(key) ?? { iso: key, total: 0, count: 0 };
-    month.total += amount;
-    month.count += 1;
-    byMonth.set(key, month);
-    total += amount;
+    if (!byMonth.has(key)) byMonth.set(key, empty(key));
+    add(byMonth.get(key), amount);
+    add(total, amount);
   }
   const thisKey = `${todayIso.slice(0, 7)}-01`;
-  const lastKey = isoOf(new Date(Date.parse(thisKey) - DAY_MS)).slice(0, 7) + '-01';
+  const lastKey = `${isoOf(new Date(Date.parse(thisKey) - DAY_MS)).slice(0, 7)}-01`;
   const months = [...byMonth.values()].sort((a, b) => b.iso.localeCompare(a.iso));
-  const full = months.filter((m) => m.iso !== thisKey);
+  const closed = months.filter((m) => m.iso < thisKey);
   return {
     total,
-    thisMonth: byMonth.get(thisKey)?.total ?? 0,
-    lastMonth: byMonth.get(lastKey)?.total ?? 0,
-    average: full.length ? full.reduce((a, m) => a + m.total, 0) / full.length : 0,
+    thisMonth: byMonth.get(thisKey) ?? empty(thisKey),
+    lastMonth: byMonth.get(lastKey) ?? empty(lastKey),
+    average: closed.length ? closed.reduce((a, m) => a + m.net, 0) / closed.length : 0,
     months,
   };
 }

@@ -151,18 +151,19 @@ test('parseRate acepta coma o punto y rechaza lo raro', () => {
   assert.equal(parseRate('80'), null);
 });
 
-test('La Perla suma por mes y separa este mes del pasado', () => {
+test('La Perla separa entradas, salidas y neto por mes', () => {
   const s = summarizeIncome([
     { day: '2027-01-10', amount: 1_000_000 },
-    { day: '2027-01-25', amount: 500_000 },
+    { day: '2027-01-25', amount: -200_000 },
     { day: '2027-02-15', amount: 2_000_000 },
+    { day: '2027-02-20', amount: -500_000 },
     { day: '2027-03-01', amount: 300_000 },
   ], '2027-03-05');
-  assert.equal(s.total, 3_800_000);
-  assert.equal(s.thisMonth, 300_000);
-  assert.equal(s.lastMonth, 2_000_000);
-  assert.equal(s.average, 1_750_000); // (1.500.000 + 2.000.000) / 2: el mes en curso no cuenta
-  assert.deepEqual(s.months.map((m) => [m.iso, m.total, m.count]),
-    [['2027-03-01', 300_000, 1], ['2027-02-01', 2_000_000, 1], ['2027-01-01', 1_500_000, 2]]);
-  assert.equal(summarizeIncome([], '2027-03-05').total, 0);
+  assert.deepEqual([s.total.in, s.total.out, s.total.net], [3_300_000, 700_000, 2_600_000]);
+  assert.equal(s.thisMonth.net, 300_000);
+  assert.deepEqual([s.lastMonth.in, s.lastMonth.out, s.lastMonth.net], [2_000_000, 500_000, 1_500_000]);
+  assert.equal(s.average, 1_150_000); // (800.000 + 1.500.000) / 2: el mes en curso no cuenta
+  assert.deepEqual(s.months.map((m) => [m.iso, m.net, m.count]),
+    [['2027-03-01', 300_000, 1], ['2027-02-01', 1_500_000, 2], ['2027-01-01', 800_000, 2]]);
+  assert.equal(summarizeIncome([], '2027-03-05').total.net, 0);
 });

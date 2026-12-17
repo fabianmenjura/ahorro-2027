@@ -130,6 +130,9 @@ code { font-family: var(--mono); font-size: 0.9em; }
 }
 .card__value small { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
 .hint--lead { margin: 0 0 4px; }
+#perla .is-in { color: var(--good); }
+#perla .is-out { color: var(--bad); }
+#perla tfoot .is-in, #perla tfoot .is-out:not(.total) { color: inherit; }
 .card__value[data-tone='good'] { color: var(--good); }
 .card__value[data-tone='bad'] { color: var(--bad); }
 .card__sub { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
@@ -461,6 +464,9 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .card__extra { display: none; }
   .rate output { font-size: 0.9rem; }
   .quarters { gap: 8px; grid-template-columns: repeat(2, 1fr); }
+  .quarters .card__value { font-size: 1.1rem; }
+  .quarters .card__sub { font-size: 0.74rem; }
+  .section-title { margin: 20px 0 8px; }
 
   .month-head { margin: 14px 0 8px; gap: 8px; flex-wrap: nowrap; }
   .month-head h2 { font-size: 1.05rem; }
@@ -514,6 +520,11 @@ code { font-family: var(--mono); font-size: 0.9em; }
   .boxes .days th, .boxes .days td { padding: 8px 10px; }
   .boxes .days tbody th { position: sticky; left: 0; background: inherit; }
   .row-delete { min-width: 40px; min-height: 40px; }
+  /* La Perla mes a mes: las cuatro columnas caben sin correr de lado */
+  #income-months { font-size: 0.72rem; }
+  #income-months th, #income-months td { padding: 8px 3px; }
+  #income-months th:first-child { padding-left: 10px; white-space: normal; }
+  #income-months td:last-child { padding-right: 10px; }
 
   .month-bars { gap: 4px; padding: 12px 8px; }
   .mbar__track { height: 120px; }

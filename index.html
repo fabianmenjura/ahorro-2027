@@ -118,22 +118,28 @@
         <article class="card card--perla card--wide" data-show="perla resumen">
           <h2 class="card__label">La Perla</h2>
           <p class="card__value" id="p-total">$0</p>
-          <p class="card__sub">Este mes: <strong id="p-this">$0</strong> · mes pasado: <strong id="p-last">$0</strong></p>
-          <p class="card__sub" id="p-average">Aparte del ahorro: lo que te llega del negocio.</p>
+          <p class="card__sub">Entró <strong id="p-in">$0</strong> · salió <strong id="p-out">$0</strong></p>
+          <p class="card__sub">Neto este mes: <strong id="p-this">$0</strong> · mes pasado: <strong id="p-last">$0</strong></p>
+          <p class="card__sub" id="p-average">Aparte del ahorro: lo que entra y sale del negocio.</p>
         </article>
       </div>
 
       <!-- La Perla: la plata que llega del negocio, aparte de todo lo demás -->
       <section class="boxes" id="perla" data-view-panel="perla" hidden aria-labelledby="perla-title">
         <h2 id="perla-title" class="sr-only">La Perla</h2>
-        <p class="hint hint--lead">Lo que te va llegando del negocio. Va aparte: no suma al ahorro ni a las cajitas.</p>
+        <p class="hint hint--lead">Lo que entra y sale del negocio. Va aparte: no suma al ahorro ni a las cajitas.</p>
 
         <div class="boxes__forms">
           <form class="mini-form" id="income-form">
-            <h3>Me llegó plata</h3>
+            <h3>Anotar movimiento</h3>
+            <fieldset class="seg">
+              <legend class="sr-only">¿Entró o salió?</legend>
+              <label><input type="radio" name="kind" value="in" checked> Entró</label>
+              <label><input type="radio" name="kind" value="out"> Salió</label>
+            </fieldset>
             <label>Fecha <input type="date" name="day" required></label>
             <label>Monto <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="1.500.000" required data-money></label>
-            <label>Nota <input type="text" name="note" maxlength="100" placeholder="Opcional: utilidades de noviembre"></label>
+            <label>Nota <input type="text" name="note" maxlength="100" placeholder="Opcional: utilidades, gasto, préstamo…"></label>
             <button type="submit" class="btn btn--primary">Guardar</button>
           </form>
         </div>
@@ -141,10 +147,10 @@
         <h3 class="section-title">Mes a mes</h3>
         <div class="table-wrap">
           <table class="days" id="income-months"></table>
-          <p class="empty" id="income-empty">Cuando anotes la primera plata que te llega, aquí sale el total de cada mes.</p>
+          <p class="empty" id="income-empty">Cuando anotes el primer movimiento, aquí sale lo que entró, lo que salió y el neto de cada mes.</p>
         </div>
 
-        <h3 class="section-title">Lo que ha llegado</h3>
+        <h3 class="section-title">Movimientos</h3>
         <div class="table-wrap">
           <table class="days" id="income-list"></table>
         </div>
@@ -236,6 +242,7 @@
       </div>
 
       <div id="view-quarters" data-view-panel="resumen" hidden>
+        <h2 class="section-title">Trimestres</h2>
         <div class="quarters" id="quarters"></div>
         <h2 class="section-title">Mes a mes</h2>
         <div class="month-bars" id="month-bars"></div>

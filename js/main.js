@@ -128,13 +128,15 @@ async function onIncomeCreate(event) {
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
-    const saved = await api.addIncome({ day: form.day.value, amount, note: form.note.value.trim() });
+    const out = form.elements.kind.value === 'out';
+    const saved = await api.addIncome({ day: form.day.value, amount: out ? -amount : amount, note: form.note.value.trim() });
     state.incomes.push(saved);
     state.incomes.sort((a, b) => a.day.localeCompare(b.day));
     renderIncomePanel();
     form.amount.value = '';
     form.note.value = '';
-    toast(`La Perla: anotados ${amount.toLocaleString('es-CO')}.`);
+    toast(`La Perla: ${out ? 'salieron' : 'entraron'} ${amount.toLocaleString('es-CO')}.`);
+    form.elements.kind.value = 'in';
   } catch (error) {
     toast(error.message, 'error');
   } finally {
