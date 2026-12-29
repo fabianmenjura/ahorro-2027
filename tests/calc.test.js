@@ -6,6 +6,7 @@ import {
   buildYear, daysBetween, dueDays, formatMoney, longestStreak, parseMoney,
   realInterest, summarizeMonth, summarizeYear, groupThousands,
   boxBalanceAt, parseRate, summarizeBoxes, summarizeIncome,
+  TAXI_GOAL, TAXI_MONTHS, buildTaxiYear, splitMonth,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -166,4 +167,24 @@ test('La Perla separa entradas, salidas y neto por mes', () => {
   assert.deepEqual(s.months.map((m) => [m.iso, m.net, m.count]),
     [['2027-03-01', 300_000, 1], ['2027-02-01', 1_500_000, 2], ['2027-01-01', 800_000, 2]]);
   assert.equal(summarizeIncome([], '2027-03-05').total.net, 0);
+});
+
+test('TAXI: cada mes suma exactamente lo suyo y el año $10.000.000', () => {
+  const taxi = buildTaxiYear();
+  assert.equal(taxi.length, 365);
+  TAXI_MONTHS.forEach((amount, m) => assert.equal(summarizeMonth(taxi, new Map(), m).planned, amount));
+  assert.equal(TAXI_GOAL, 10_000_000);
+  assert.equal(taxi.at(-1).plannedCum, 10_000_000);
+  assert.ok(taxi.every((d) => d.quota === 27_000 || d.quota === 28_000));
+  assert.ok(taxi.every((d) => !d.strong));
+});
+
+test('TAXI: el avance va contra su propia meta', () => {
+  const s = summarizeYear(buildTaxiYear(), entriesOf([['2027-01-01', { amount: 1_000_000, done: true }]]), '2027-01-01', TAXI_GOAL);
+  assert.equal(s.progress, 0.1);
+  assert.equal(s.remaining, 9_000_000);
+});
+
+test('splitMonth reparte en miles cerrados y los primeros días llevan el sobrante', () => {
+  assert.deepEqual(splitMonth(10_000, 4), [3_000, 3_000, 2_000, 2_000]);
 });

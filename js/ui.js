@@ -47,6 +47,16 @@ export function renderKpis(summary, account) {
   setText('#k-year-end', `${formatMoney(account.yearEnd)} (+${formatMoney(account.yearEndInterest)})`);
 }
 
+/** La tarjeta del TAXI: lo que lleva ese ahorro contra su propia meta. */
+export function renderTaxi(summary) {
+  setText('#t-saved', formatMoney(summary.saved));
+  setText('#t-goal', formatMoney(summary.goal));
+  setText('#t-progress', percent(summary.progress));
+  setText('#t-remaining', formatMoney(summary.remaining));
+  setText('#t-done', summary.doneDays);
+  $('#t-bar').style.width = `${summary.progress * 100}%`;
+}
+
 export function renderMonthTabs(activeMonth) {
   $('#months').replaceChildren(...MONTH_NAMES.map((name, month) => el('a', {
     href: `?mes=${month + 1}`,
@@ -64,14 +74,13 @@ export function renderMonthHead(days, entries, month) {
 
 /** Un renglón de la tabla. Los campos llevan el día en data-iso para los eventos. */
 export function dayRow(day, entry, todayIso) {
-  const strong = day.weekday === 5 || day.weekday === 6;
   const label = `${WEEKDAY_NAMES[day.weekday]} ${day.dayOfMonth}`;
   return el('tr', {
     dataset: { iso: day.iso },
-    className: [entry.done && 'is-done', strong && 'is-strong', day.iso === todayIso && 'is-today'].filter(Boolean).join(' '),
+    className: [entry.done && 'is-done', day.strong && 'is-strong', day.iso === todayIso && 'is-today'].filter(Boolean).join(' '),
   },
   el('th', { scope: 'row' },
-    el('span', { className: 'day__name' }, label, strong ? el('span', { className: 'star', title: 'Día fuerte' }, ' ★') : null),
+    el('span', { className: 'day__name' }, label, day.strong ? el('span', { className: 'star', title: 'Día fuerte' }, ' ★') : null),
     day.iso === todayIso ? el('span', { className: 'day__today' }, 'Hoy') : null,
     el('span', { className: 'day__quota' }, `Cuota ${formatMoney(day.quota)}`)),
   el('td', { className: 'num col-quota' }, formatMoney(day.quota)),

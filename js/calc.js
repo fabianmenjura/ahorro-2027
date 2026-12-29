@@ -10,6 +10,14 @@ export const MAX_AMOUNT = 100_000_000; // el mismo tope que pone la base
 // 2027 empieza en viernes y tiene 52 semanas y un viernes de más.
 export const WEEKDAY_QUOTAS = Object.freeze([120_000, 70_000, 80_000, 80_000, 100_000, 160_000, 160_000]);
 
+// TAXI: otro ahorro, aparte del de arriba. Lo que toca cada mes (enero …
+// diciembre); suma $10.000.000.
+export const TAXI_MONTHS = Object.freeze([
+  850_000, 770_000, 850_000, 820_000, 850_000, 820_000,
+  850_000, 850_000, 820_000, 850_000, 820_000, 850_000,
+]);
+export const TAXI_GOAL = TAXI_MONTHS.reduce((sum, amount) => sum + amount, 0);
+
 export const WEEKDAY_NAMES = Object.freeze(['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']);
 export const MONTH_NAMES = Object.freeze([
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -24,13 +32,13 @@ export function isoOf(date) {
 }
 
 /** Los 365 días del año con su cuota y lo que se esperaba llevar al cerrarlo. */
-export function buildYear(year = YEAR, quotas = WEEKDAY_QUOTAS) {
+export function buildYear(year = YEAR, quotaFor = (date) => WEEKDAY_QUOTAS[date.getUTCDay()]) {
   const days = [];
   let planned = 0;
   for (let t = Date.UTC(year, 0, 1); new Date(t).getUTCFullYear() === year; t += DAY_MS) {
     const date = new Date(t);
     const index = days.length;
-    const quota = quotas[date.getUTCDay()];
+    const quota = quotaFor(date);
     planned += quota;
     days.push({
       index,
@@ -38,12 +46,30 @@ export function buildYear(year = YEAR, quotas = WEEKDAY_QUOTAS) {
       month: date.getUTCMonth(),
       dayOfMonth: date.getUTCDate(),
       weekday: date.getUTCDay(),
+      strong: date.getUTCDay() >= 5,
       week: Math.floor(index / 7) + 1, // semana 1 = 1 al 7 de enero
       quota,
       plannedCum: planned,
     });
   }
   return days;
+}
+
+/**
+ * Reparte un valor entre `count` días en miles cerrados: a todos les toca lo
+ * mismo y los primeros llevan $1.000 más hasta que la suma dé exacta.
+ */
+export function splitMonth(amount, count, step = 1_000) {
+  const base = Math.floor(amount / count / step) * step;
+  const extra = Math.round((amount - base * count) / step);
+  return Array.from({ length: count }, (_, i) => base + (i < extra ? step : 0));
+}
+
+/** Los 365 días del TAXI: cada mes suma exactamente lo suyo y no hay días fuertes. */
+export function buildTaxiYear(year = YEAR, months = TAXI_MONTHS) {
+  const quotas = months.map((amount, m) => splitMonth(amount, new Date(Date.UTC(year, m + 1, 0)).getUTCDate()));
+  return buildYear(year, (date) => quotas[date.getUTCMonth()][date.getUTCDate() - 1])
+    .map((day) => ({ ...day, strong: false }));
 }
 
 /** Pone los puntos de miles a lo que se va escribiendo: "1500000" → "1.500.000". */
@@ -150,7 +176,7 @@ export function summarizeDays(dayList, entries) {
 }
 
 /** Todo lo de los indicadores de arriba, en una sola pasada de cálculo. */
-export function summarizeYear(days, entries, todayIso) {
+export function summarizeYear(days, entries, todayIso, goal = GOAL) {
   const year = summarizeDays(days, entries);
   const due = dueDays(days, todayIso);
   const plannedToDate = due === 0 ? 0 : days[due - 1].plannedCum;
@@ -159,11 +185,11 @@ export function summarizeYear(days, entries, todayIso) {
   const week = summarizeDays(days.filter((d) => d.week === activeWeek), entries);
 
   return {
-    goal: GOAL,
+    goal,
     planned: year.planned,
     saved: year.saved,
-    remaining: Math.max(GOAL - year.saved, 0),
-    progress: Math.min(year.saved / GOAL, 1),
+    remaining: Math.max(goal - year.saved, 0),
+    progress: Math.min(year.saved / goal, 1),
     plannedToDate,
     variance: year.saved - plannedToDate, // > 0 adelantado, < 0 atrasado
     doneDays: year.done,

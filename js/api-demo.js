@@ -1,14 +1,14 @@
 // Modo demo (?demo en la URL): la misma interfaz que api.js pero guardando en
 // este navegador. Sirve para mirar la planilla antes de conectar Supabase.
-const KEY = 'ahorro-2027-demo';
+const KEYS = { dias: 'ahorro-2027-demo', taxi: 'ahorro-2027-demo-taxi' };
 const DEMO_USER = { id: 'demo', email: 'demo (solo en este navegador)' };
 
 export const isConfigured = true;
 export const isDemo = true;
 
-function read() {
+function read(plan) {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? {};
+    return JSON.parse(localStorage.getItem(KEYS[plan])) ?? {};
   } catch {
     return {};
   }
@@ -23,14 +23,14 @@ export function onAuthChange() {}
 export async function sendLoginLink() {}
 export async function signInWithPassword() {}
 
-export async function loadEntries() {
-  return new Map(Object.entries(read()));
+export async function loadEntries(plan) {
+  return new Map(Object.entries(read(plan)));
 }
 
-export async function saveEntries(_userId, list) {
-  const all = read();
+export async function saveEntries(plan, _userId, list) {
+  const all = read(plan);
   for (const { iso, amount, note, done } of list) all[iso] = { amount, note, done };
-  localStorage.setItem(KEY, JSON.stringify(all));
+  localStorage.setItem(KEYS[plan], JSON.stringify(all));
 }
 
 // ── Cajitas (en este navegador) ──

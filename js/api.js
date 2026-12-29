@@ -4,7 +4,8 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { YEAR } from './calc.js';
 
-const TABLE = 'savings_entries';
+// Los dos ahorros por días: el de la planilla y el TAXI.
+const TABLES = { dias: 'savings_entries', taxi: 'taxi_entries' };
 
 export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -55,10 +56,10 @@ export async function sendLoginLink(email) {
     : 'No se pudo mandar el enlace. Revisa el correo.');
 }
 
-/** Lo escrito en el año, como Map("2027-01-01" → { amount, note, done }). */
-export async function loadEntries() {
+/** Lo escrito en el año en un ahorro ('dias' o 'taxi'), como Map("2027-01-01" → { amount, note, done }). */
+export async function loadEntries(plan) {
   const { data, error } = await client
-    .from(TABLE)
+    .from(TABLES[plan])
     .select('day, amount, note, done')
     .gte('day', `${YEAR}-01-01`)
     .lte('day', `${YEAR}-12-31`);
@@ -67,9 +68,9 @@ export async function loadEntries() {
 }
 
 /** Guarda uno o varios días (crea o reemplaza el renglón de cada fecha). */
-export async function saveEntries(userId, list) {
+export async function saveEntries(plan, userId, list) {
   const rows = list.map(({ iso, amount, note, done }) => ({ user_id: userId, day: iso, amount, note, done }));
-  const { error } = await client.from(TABLE).upsert(rows, { onConflict: 'user_id,day' });
+  const { error } = await client.from(TABLES[plan]).upsert(rows, { onConflict: 'user_id,day' });
   if (error) fail(error, 'No se pudo guardar. Intenta de nuevo.');
 }
 

@@ -1,27 +1,30 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, YEAR, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, groupThousands,
+  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, groupThousands,
 } from './calc.js';
 import {
-  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, toast,
+  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
 const api = params.has('demo') ? await import('./api-demo.js') : await import('./api.js');
 
 const RATE_KEY = 'ahorro-2027-rate';
-const VIEWS = ['dias', 'cajitas', 'perla', 'resumen'];
+const VIEWS = ['dias', 'cajitas', 'perla', 'taxi', 'resumen'];
 const FILTERS = {
   all: () => true,
   pending: (_day, entry) => !entry.done,
   done: (_day, entry) => entry.done,
-  strong: (day) => day.weekday === 5 || day.weekday === 6,
+  strong: (day) => day.strong,
 };
 
 const state = {
   user: null,
-  days: buildYear(),
-  entries: new Map(),
+  // Los dos ahorros por días. Comparten pantalla, pero cada uno tiene su plan y sus datos.
+  plans: {
+    dias: { key: 'dias', days: buildYear(), entries: new Map() },
+    taxi: { key: 'taxi', days: buildTaxiYear(), entries: new Map() },
+  },
   todayIso: localIso(new Date()),
   month: 0,
   view: 'dias',
@@ -31,6 +34,11 @@ const state = {
   movements: [],
   incomes: [],
 };
+
+/** El ahorro que se está mirando en la lista de días. */
+function currentPlan() {
+  return state.plans[state.view === 'taxi' ? 'taxi' : 'dias'];
+}
 
 function localIso(date) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -68,26 +76,33 @@ function writeUrl() {
 // ── Pintar ──
 
 function renderSummary() {
+  const { dias, taxi } = state.plans;
   renderKpis(
-    summarizeYear(state.days, state.entries, state.todayIso),
-    realInterest(state.days, state.entries, state.rate / 100, state.todayIso),
+    summarizeYear(dias.days, dias.entries, state.todayIso),
+    realInterest(dias.days, dias.entries, state.rate / 100, state.todayIso),
   );
-  renderMonthHead(state.days, state.entries, state.month);
-  renderCumulative(state.days, state.entries);
-  if (state.view === 'resumen') renderQuarters(state.days, state.entries);
+  renderTaxi(summarizeYear(taxi.days, taxi.entries, state.todayIso, TAXI_GOAL));
+  const { days, entries } = currentPlan();
+  renderMonthHead(days, entries, state.month);
+  renderCumulative(days, entries);
+  if (state.view === 'resumen') renderQuarters(dias.days, dias.entries);
 }
 
 function renderTable() {
+  const { days, entries } = currentPlan();
   const keep = FILTERS[state.filter];
-  const rows = state.days
+  const rows = days
     .filter((day) => day.month === state.month)
-    .filter((day) => keep(day, entryOf(state.entries, day.iso)))
-    .map((day) => dayRow(day, entryOf(state.entries, day.iso), state.todayIso));
+    .filter((day) => keep(day, entryOf(entries, day.iso)))
+    .map((day) => dayRow(day, entryOf(entries, day.iso), state.todayIso));
   $('#days-body').replaceChildren(...rows);
   $('#days-empty').hidden = rows.length > 0;
 }
 
 function renderAll() {
+  // El TAXI pide casi lo mismo todos los días: «Vie y sáb» no le dice nada.
+  if (state.view === 'taxi' && state.filter === 'strong') state.filter = 'all';
+  $('[data-filter="strong"]').hidden = state.view === 'taxi';
   renderMonthTabs(state.month);
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.setAttribute('aria-current', tab.dataset.view === state.view ? 'page' : 'false');
@@ -95,7 +110,7 @@ function renderAll() {
   for (const chip of document.querySelectorAll('[data-filter]')) {
     chip.setAttribute('aria-pressed', String(chip.dataset.filter === state.filter));
   }
-  for (const panel of document.querySelectorAll('[data-view-panel]')) panel.hidden = panel.dataset.viewPanel !== state.view;
+  for (const panel of document.querySelectorAll('[data-view-panel]')) panel.hidden = !panel.dataset.viewPanel.split(' ').includes(state.view);
   for (const card of document.querySelectorAll('[data-show]')) card.hidden = !card.dataset.show.split(' ').includes(state.view);
   document.body.dataset.view = state.view;
   if (state.view === 'cajitas') renderBoxesPanel();
@@ -108,7 +123,7 @@ function renderAll() {
 
 /** Al abrir el mes de hoy, lleva la lista a hoy: es el día que se viene a marcar. */
 function scrollToToday() {
-  if (state.view !== 'dias') return;
+  if (state.view !== 'dias' && state.view !== 'taxi') return;
   const row = $(`#days-body tr[data-iso="${state.todayIso}"]`);
   row?.scrollIntoView({ block: 'center' });
 }
@@ -272,16 +287,17 @@ async function onMoveListClick(event) {
 // ── Guardar: se pinta al instante y, si la base falla, se deshace y se avisa ──
 
 async function save(changes) {
-  const before = changes.map(({ iso }) => [iso, state.entries.get(iso)]);
-  for (const { iso, ...entry } of changes) state.entries.set(iso, entry);
+  const { key, entries } = currentPlan(); // el que se tocó, aunque se cambie de sección mientras guarda
+  const before = changes.map(({ iso }) => [iso, entries.get(iso)]);
+  for (const { iso, ...entry } of changes) entries.set(iso, entry);
   renderSummary();
   try {
-    await api.saveEntries(state.user.id, changes);
+    await api.saveEntries(key, state.user.id, changes);
     return true;
   } catch (error) {
     for (const [iso, entry] of before) {
-      if (entry) state.entries.set(iso, entry);
-      else state.entries.delete(iso);
+      if (entry) entries.set(iso, entry);
+      else entries.delete(iso);
     }
     renderTable();
     renderSummary();
@@ -294,8 +310,9 @@ function onDayChange(event) {
   const input = event.target;
   const { iso, field } = input.dataset;
   if (!iso) return;
-  const day = state.days.find((d) => d.iso === iso);
-  const next = { iso, ...entryOf(state.entries, iso) };
+  const { days, entries } = currentPlan();
+  const day = days.find((d) => d.iso === iso);
+  const next = { iso, ...entryOf(entries, iso) };
 
   if (field === 'amount') {
     const amount = input.value.trim() === '' ? 0 : parseMoney(input.value);
@@ -324,7 +341,8 @@ function onDayChange(event) {
 }
 
 async function fillMonth() {
-  const pending = state.days.filter((d) => d.month === state.month && !entryOf(state.entries, d.iso).done);
+  const { days, entries } = currentPlan();
+  const pending = days.filter((d) => d.month === state.month && !entryOf(entries, d.iso).done);
   if (pending.length === 0) {
     toast('Este mes ya tiene todos los días listos.');
     return;
@@ -334,12 +352,12 @@ async function fillMonth() {
     + 'Los días vacíos quedan con su cuota; los que ya tienen un monto lo conservan.');
   if (!ok) return;
   const changes = pending.map((day) => {
-    const entry = entryOf(state.entries, day.iso);
+    const entry = entryOf(entries, day.iso);
     return { iso: day.iso, note: entry.note, done: true, amount: entry.amount || day.quota };
   });
   if (await save(changes)) {
     renderTable();
-    renderCumulative(state.days, state.entries);
+    renderSummary();
     toast(`${name}: ${changes.length} días listos.`);
   }
 }
@@ -498,8 +516,11 @@ async function enter(user) {
   $('#loading').textContent = 'Cargando…';
   show('loading');
   try {
-    state.entries = await withTimeout(api.loadEntries(), LOAD_TIMEOUT_MS,
-      'Tus datos no cargaron a tiempo.');
+    // Los dos ahorros, antes de abrir: marcar un día sin haber leído lo suyo lo pisaría.
+    const [dias, taxi] = await withTimeout(
+      Promise.all([api.loadEntries('dias'), api.loadEntries('taxi')]), LOAD_TIMEOUT_MS, 'Tus datos no cargaron a tiempo.');
+    state.plans.dias.entries = dias;
+    state.plans.taxi.entries = taxi;
   } catch (error) {
     enteredAs = undefined; // que un nuevo intento sí cargue
     showLoadError(error.message);
