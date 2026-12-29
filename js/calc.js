@@ -338,3 +338,48 @@ export function summarizeIncome(incomes, todayIso) {
     months,
   };
 }
+
+// ── Gastos: lo que gastas y lo que te entra cada día (aparte de los ahorros) ──
+
+export const SPEND_CATEGORIES = Object.freeze(['Comida', 'Transporte', 'Casa', 'Salidas', 'Salud', 'Otro']);
+export const EARN_CATEGORIES = Object.freeze(['Trabajo', 'Extra', 'Regalo', 'Otro']);
+
+/**
+ * items: [{ id, day, amount, category, note }], amount > 0 si entró y < 0 si
+ * salió. Lo de hoy, y del mes `monthIso` ("2027-03-01"): lo que entró, lo que
+ * salió, en qué se fue (de lo que más pesa a lo que menos) y los días con sus
+ * movimientos, del más reciente al más viejo.
+ */
+export function summarizeWallet(items, todayIso, monthIso) {
+  const sum = (list) => {
+    const total = { in: 0, out: 0, net: 0 };
+    for (const { amount } of list) {
+      if (amount > 0) total.in += amount;
+      else total.out -= amount;
+      total.net += amount;
+    }
+    return total;
+  };
+  const inMonth = items.filter((i) => i.day.slice(0, 7) === monthIso.slice(0, 7));
+  const month = sum(inMonth);
+
+  const spent = new Map();
+  const byDay = new Map();
+  for (const item of inMonth) {
+    if (item.amount < 0) spent.set(item.category, (spent.get(item.category) ?? 0) - item.amount);
+    if (!byDay.has(item.day)) byDay.set(item.day, []);
+    byDay.get(item.day).unshift(item);
+  }
+  return {
+    today: sum(items.filter((i) => i.day === todayIso)),
+    month,
+    categories: [...spent].map(([name, total]) => ({ name, total, share: total / month.out })).sort((a, b) => b.total - a.total),
+    days: [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([iso, list]) => ({ iso, items: list, ...sum(list) })),
+  };
+}
+
+/** El primer día del mes que está `step` meses adelante (o atrás). */
+export function shiftMonth(monthIso, step) {
+  const [y, m] = monthIso.split('-').map(Number);
+  return isoOf(new Date(Date.UTC(y, m - 1 + step, 1)));
+}

@@ -139,3 +139,26 @@ export async function deleteIncome(id) {
   const { error } = await client.from('business_income').delete().eq('id', id);
   if (error) fail(error, 'No se pudo borrar.');
 }
+
+// ── Gastos ──
+
+const toWallet = (row) => ({ id: row.id, day: row.day, amount: Number(row.amount), category: row.category, note: row.note });
+const WALLET_COLUMNS = 'id, day, amount, category, note';
+
+export async function loadWallet() {
+  const { data, error } = await client.from('wallet_entries').select(WALLET_COLUMNS).order('day').order('created_at');
+  if (error) fail(error, 'No se pudieron cargar tus gastos.');
+  return data.map(toWallet);
+}
+
+export async function addWallet({ day, amount, category, note }) {
+  const { data, error } = await client.from('wallet_entries')
+    .insert({ day, amount, category, note }).select(WALLET_COLUMNS).single();
+  if (error) fail(error, 'No se pudo guardar.');
+  return toWallet(data);
+}
+
+export async function deleteWallet(id) {
+  const { error } = await client.from('wallet_entries').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo borrar.');
+}

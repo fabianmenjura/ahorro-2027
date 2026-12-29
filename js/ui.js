@@ -1,7 +1,7 @@
 // Lo que se pinta. Recibe datos ya calculados y devuelve o llena elementos.
 // Nunca usa innerHTML con lo que escribe la persona: todo va por textContent.
 import {
-  MONTH_NAMES, WEEKDAY_NAMES, entryOf, formatMoney, summarizeMonth, summarizeQuarter,
+  EARN_CATEGORIES, MONTH_NAMES, SPEND_CATEGORIES, WEEKDAY_NAMES, entryOf, formatMoney, summarizeMonth, summarizeQuarter,
 } from './calc.js';
 
 const rateText = (rate) => rate.toLocaleString('es-CO', { maximumFractionDigits: 3 });
@@ -283,4 +283,44 @@ export function toast(message, kind = 'ok') {
   box.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.hidden = true; }, kind === 'error' ? 6000 : 2000);
+}
+
+// ── Gastos ──
+
+/** Los botones de «¿En qué?» cambian según si se gastó o entró. */
+export function renderWalletCategories(kind) {
+  const names = kind === 'in' ? EARN_CATEGORIES : SPEND_CATEGORIES;
+  setText('#wallet-ask', kind === 'in' ? '¿De qué?' : '¿En qué?');
+  $('#wallet-categories').replaceChildren(...names.map((name, i) => el('label', { className: 'pick' },
+    el('input', { type: 'radio', name: 'category', value: name, checked: i === 0 }),
+    el('span', {}, name))));
+}
+
+export function renderWallet(summary, monthIso, todayIso) {
+  const signed = (n) => (n < 0 ? `− ${formatMoney(-n)}` : formatMoney(n));
+  const { month, today } = summary;
+  setText('#w-label', monthIso.slice(0, 7) === todayIso.slice(0, 7) ? 'Te queda este mes' : `Quedó en ${monthLabel(monthIso).toLowerCase()}`);
+  setText('#w-net', signed(month.net));
+  $('#w-net').dataset.tone = month.net < 0 ? 'bad' : '';
+  setText('#w-in', formatMoney(month.in));
+  setText('#w-out', formatMoney(month.out));
+  setText('#w-today-out', formatMoney(today.out));
+  setText('#w-today-in', formatMoney(today.in));
+  setText('#wallet-month', monthLabel(monthIso));
+
+  $('#wallet-where').hidden = summary.categories.length === 0;
+  $('#wallet-cats').replaceChildren(...summary.categories.map((c) => el('li', { className: 'cat' },
+    el('span', { className: 'cat__name' }, c.name),
+    el('span', { className: 'cat__money' }, `${formatMoney(c.total)} · ${Math.round(c.share * 100)} %`),
+    el('span', { className: 'bar', 'aria-hidden': 'true' }, el('span', { style: `width:${c.share * 100}%` })))));
+
+  $('#wallet-empty').hidden = summary.days.length > 0;
+  $('#wallet-days').replaceChildren(...summary.days.map((d) => el('section', { className: 'wday' },
+    el('h4', { className: 'wday__head' },
+      el('span', {}, d.iso === todayIso ? 'Hoy' : dayLabel(d.iso)),
+      el('span', {}, signed(d.net))),
+    ...d.items.map((i) => el('div', { className: 'wrow' },
+      el('span', { className: 'wrow__what' }, el('strong', {}, i.category), i.note ? el('small', {}, i.note) : null),
+      el('span', { className: `wrow__money ${i.amount < 0 ? 'is-out' : 'is-in'}` }, `${i.amount < 0 ? '−' : '+'} ${formatMoney(Math.abs(i.amount))}`),
+      el('button', { type: 'button', className: 'row-delete', dataset: { deleteWallet: i.id }, 'aria-label': `Borrar ${i.category}` }, '✕'))))));
 }

@@ -117,3 +117,26 @@ export async function addIncome(income) {
 export async function deleteIncome(id) {
   localStorage.setItem(INCOME_KEY, JSON.stringify(readIncome().filter((i) => i.id !== id)));
 }
+
+// ── Gastos (en este navegador) ──
+
+const WALLET_KEY = 'ahorro-2027-demo-gastos';
+
+export async function loadWallet() {
+  try {
+    return JSON.parse(localStorage.getItem(WALLET_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addWallet(item) {
+  const saved = { id: crypto.randomUUID(), ...item };
+  const list = [...await loadWallet(), saved].sort((a, b) => a.day.localeCompare(b.day));
+  localStorage.setItem(WALLET_KEY, JSON.stringify(list));
+  return saved;
+}
+
+export async function deleteWallet(id) {
+  localStorage.setItem(WALLET_KEY, JSON.stringify((await loadWallet()).filter((i) => i.id !== id)));
+}

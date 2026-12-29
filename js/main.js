@@ -1,16 +1,16 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, summarizeBoxes, summarizeIncome, summarizeYear, groupThousands,
+  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, shiftMonth, summarizeBoxes, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
 } from './calc.js';
 import {
-  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, toast,
+  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, renderWallet, renderWalletCategories, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
 const api = params.has('demo') ? await import('./api-demo.js') : await import('./api.js');
 
 const RATE_KEY = 'ahorro-2027-rate';
-const VIEWS = ['dias', 'cajitas', 'perla', 'taxi', 'resumen'];
+const VIEWS = ['dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
 const FILTERS = {
   all: () => true,
   pending: (_day, entry) => !entry.done,
@@ -33,6 +33,8 @@ const state = {
   boxes: [],
   movements: [],
   incomes: [],
+  wallet: [],
+  walletMonth: `${localIso(new Date()).slice(0, 7)}-01`,
 };
 
 /** El ahorro que se está mirando en la lista de días. */
@@ -115,6 +117,7 @@ function renderAll() {
   document.body.dataset.view = state.view;
   if (state.view === 'cajitas') renderBoxesPanel();
   renderIncomePanel();
+  if (state.view === 'gastos') renderWalletPanel();
   renderTable();
   renderSummary();
   // El mes activo, a la vista en la tira de meses (en el celular no caben todos).
@@ -167,6 +170,56 @@ async function onIncomeListClick(event) {
     await api.deleteIncome(id);
     state.incomes = state.incomes.filter((i) => i.id !== id);
     renderIncomePanel();
+    toast('Borrado.');
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+}
+
+// ── Gastos ──
+
+function renderWalletPanel() {
+  renderWallet(summarizeWallet(state.wallet, state.todayIso, state.walletMonth), state.walletMonth, state.todayIso);
+}
+
+async function onWalletCreate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const { amount: amountInput, kind, category, note, day } = form.elements;
+  const amount = parseMoney(amountInput.value);
+  if (!amount) {
+    toast('Escribe el monto, por ejemplo 25.000', 'error');
+    return;
+  }
+  const spent = kind.value === 'out';
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const saved = await api.addWallet({
+      day: day.value, amount: spent ? -amount : amount, category: category.value, note: note.value.trim(),
+    });
+    state.wallet.push(saved);
+    state.wallet.sort((a, b) => a.day.localeCompare(b.day));
+    state.walletMonth = `${saved.day.slice(0, 7)}-01`; // que se vea lo que se acaba de anotar
+    renderWalletPanel();
+    amountInput.value = '';
+    note.value = '';
+    toast(`${spent ? 'Gastaste' : 'Te entraron'} ${amount.toLocaleString('es-CO')} · ${saved.category}`);
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function onWalletClick(event) {
+  const button = event.target.closest('[data-delete-wallet]');
+  if (!button || !window.confirm('¿Borrar este movimiento?')) return;
+  const id = button.dataset.deleteWallet;
+  try {
+    await api.deleteWallet(id);
+    state.wallet = state.wallet.filter((i) => i.id !== id);
+    renderWalletPanel();
     toast('Borrado.');
   } catch (error) {
     toast(error.message, 'error');
@@ -399,6 +452,17 @@ function bindEvents() {
   $('#income-form').addEventListener('submit', onIncomeCreate);
   $('#income-form').day.value = state.todayIso;
   $('#income-list').addEventListener('click', onIncomeListClick);
+  $('#wallet-form').addEventListener('submit', onWalletCreate);
+  $('#wallet-form').elements.day.value = state.todayIso;
+  $('#wallet-kind').addEventListener('change', (e) => renderWalletCategories(e.target.value));
+  renderWalletCategories('out');
+  $('#wallet-days').addEventListener('click', onWalletClick);
+  for (const arrow of document.querySelectorAll('[data-wallet-step]')) {
+    arrow.addEventListener('click', () => {
+      state.walletMonth = shiftMonth(state.walletMonth, Number(arrow.dataset.walletStep));
+      renderWalletPanel();
+    });
+  }
   $('#box-form').addEventListener('submit', onBoxCreate);
   $('#move-form').addEventListener('submit', onMoveCreate);
   $('#move-form').day.value = state.todayIso;
@@ -532,11 +596,13 @@ async function enter(user) {
   scrollToToday();
   // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
   try {
-    const [{ boxes, movements }, incomes] = await withTimeout(
-      Promise.all([api.loadBoxes(), api.loadIncome()]), LOAD_TIMEOUT_MS, 'Tus cajitas no cargaron a tiempo.');
+    const [{ boxes, movements }, incomes, wallet] = await withTimeout(
+      Promise.all([api.loadBoxes(), api.loadIncome(), api.loadWallet()]), LOAD_TIMEOUT_MS, 'Tus cajitas no cargaron a tiempo.');
     state.boxes = boxes;
     state.movements = movements;
     state.incomes = incomes;
+    state.wallet = wallet;
+    if (state.view === 'gastos') renderWalletPanel();
     if (state.view === 'cajitas') renderBoxesPanel();
     renderIncomePanel();
   } catch (error) {

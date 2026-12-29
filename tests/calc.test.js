@@ -7,6 +7,7 @@ import {
   realInterest, summarizeMonth, summarizeYear, groupThousands,
   boxBalanceAt, parseRate, summarizeBoxes, summarizeIncome,
   TAXI_GOAL, TAXI_MONTHS, buildTaxiYear, splitMonth,
+  shiftMonth, summarizeWallet,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -187,4 +188,24 @@ test('TAXI: el avance va contra su propia meta', () => {
 
 test('splitMonth reparte en miles cerrados y los primeros días llevan el sobrante', () => {
   assert.deepEqual(splitMonth(10_000, 4), [3_000, 3_000, 2_000, 2_000]);
+});
+
+test('Gastos: hoy, el mes, en qué se va y los días', () => {
+  const items = [
+    { id: 'a', day: '2027-02-28', amount: -9_000, category: 'Comida' },
+    { id: 'b', day: '2027-03-01', amount: 500_000, category: 'Trabajo' },
+    { id: 'c', day: '2027-03-02', amount: -30_000, category: 'Comida' },
+    { id: 'd', day: '2027-03-02', amount: -10_000, category: 'Transporte' },
+  ];
+  const s = summarizeWallet(items, '2027-03-02', '2027-03-01');
+  assert.deepEqual(s.today, { in: 0, out: 40_000, net: -40_000 });
+  assert.deepEqual(s.month, { in: 500_000, out: 40_000, net: 460_000 });
+  assert.deepEqual(s.categories.map((c) => [c.name, c.share]), [['Comida', 0.75], ['Transporte', 0.25]]);
+  assert.deepEqual(s.days.map((d) => [d.iso, d.items.length]), [['2027-03-02', 2], ['2027-03-01', 1]]);
+  assert.deepEqual(summarizeWallet([], '2027-03-02', '2027-03-01').categories, []);
+});
+
+test('shiftMonth cruza el año', () => {
+  assert.equal(shiftMonth('2026-12-01', 1), '2027-01-01');
+  assert.equal(shiftMonth('2027-01-01', -1), '2026-12-01');
 });
