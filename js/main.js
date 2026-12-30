@@ -1,9 +1,9 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, shiftMonth, summarizeBoxes, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
+  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, shiftMonth, summarizeBoxes, summarizeDays, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
 } from './calc.js';
 import {
-  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, renderWallet, renderWalletCategories, toast,
+  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, renderWallet, renderWalletCategories, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -11,6 +11,14 @@ const api = params.has('demo') ? await import('./api-demo.js') : await import('.
 
 const RATE_KEY = 'ahorro-2027-rate';
 const VIEWS = ['dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
+const MENU_TEXTS = {
+  dias: ['Días', 'Marcar lo que ahorras cada día'],
+  taxi: ['TAXI', 'El otro ahorro del año'],
+  cajitas: ['Cajitas', 'Dónde está la plata y qué rinde'],
+  perla: ['La Perla', 'Lo que entra y sale del negocio'],
+  gastos: ['Gastos', 'En qué se va y qué te entra'],
+  resumen: ['Resumen', 'Cómo va todo el año'],
+};
 const FILTERS = {
   all: () => true,
   pending: (_day, entry) => !entry.done,
@@ -88,6 +96,7 @@ function renderSummary() {
   renderMonthHead(days, entries, state.month);
   renderCumulative(days, entries);
   if (state.view === 'resumen') renderQuarters(dias.days, dias.entries);
+  renderMenu();
 }
 
 function renderTable() {
@@ -133,6 +142,7 @@ function scrollToToday() {
 
 function renderIncomePanel() {
   renderIncome(summarizeIncome(state.incomes, state.todayIso), state.incomes, state.view === 'perla');
+  renderMenu();
 }
 
 async function onIncomeCreate(event) {
@@ -180,6 +190,7 @@ async function onIncomeListClick(event) {
 
 function renderWalletPanel() {
   renderWallet(summarizeWallet(state.wallet, state.todayIso, state.walletMonth), state.walletMonth, state.todayIso);
+  renderMenu();
 }
 
 async function onWalletCreate(event) {
@@ -228,6 +239,7 @@ async function onWalletClick(event) {
 
 function renderBoxesPanel() {
   renderBoxes(summarizeBoxes(state.boxes, state.movements, state.todayIso), state.movements);
+  renderMenu();
 }
 
 // ── Cajitas: cada cambio va a la base y, si sale bien, se vuelve a pintar ──
@@ -441,6 +453,79 @@ function onRate(value) {
   renderSummary();
 }
 
+// ── El menú al costado (fijo en el computador; en pantallas angostas se abre y se cierra) ──
+
+/** Lo que lleva cada sección, al lado de su nombre. Gastos dice lo que queda del mes de hoy. */
+function renderMenu() {
+  const { dias, taxi } = state.plans;
+  const month = `${state.todayIso.slice(0, 7)}-01`;
+  const [title, sub] = MENU_TEXTS[state.view];
+  $('#menu-title').textContent = title;
+  $('#menu-sub').textContent = sub;
+  const today = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })
+    .replace(',', '').replace(' de ', ' '); // «miércoles 30 dic»: cabe en un renglón
+  $('#menu-today').textContent = today[0].toUpperCase() + today.slice(1);
+  renderMenuFigures({
+    dias: summarizeDays(dias.days, dias.entries).saved,
+    taxi: summarizeDays(taxi.days, taxi.entries).saved,
+    cajitas: summarizeBoxes(state.boxes, state.movements, state.todayIso).total.balance,
+    perla: summarizeIncome(state.incomes, state.todayIso).total.net,
+    gastos: summarizeWallet(state.wallet, state.todayIso, month).month.net,
+  });
+}
+
+function setMenu(open) {
+  const button = $('#menu-open');
+  if ((button.getAttribute('aria-expanded') === 'true') === open) return;
+  document.body.classList.toggle('menu-is-open', open);
+  button.setAttribute('aria-expanded', String(open));
+  // Con el menú abierto, lo de atrás no recibe ni toques ni el teclado.
+  for (const node of [$('.top'), ...$('#planner').children]) {
+    if (node.id !== 'menu' && node.id !== 'menu-shade') node.inert = open;
+  }
+  (open ? $('#menu [aria-current="page"]') : button).focus({ preventScroll: true });
+}
+
+function goTo(view) {
+  setMenu(false);
+  if (state.view === view) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  state.view = view;
+  writeUrl();
+  renderAll();
+  window.scrollTo({ top: 0 });
+  scrollToToday();
+}
+
+/** Lo que se anota a diario, a un toque: abre la sección con el campo listo para escribir. */
+function quickEntry(what) {
+  const plan = { hoy: 'dias', taxi: 'taxi' }[what];
+  if (plan) {
+    if (state.todayIso.startsWith(String(YEAR))) state.month = Number(state.todayIso.slice(5, 7)) - 1;
+    state.filter = 'all'; // con un filtro puesto, el día de hoy podría no estar en la lista
+    goTo(plan);
+    renderAll();
+    scrollToToday();
+    return;
+  }
+  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas' }[what]);
+  let field;
+  if (what === 'gaste' || what === 'entro') {
+    const { kind, amount } = $('#wallet-form').elements;
+    kind.value = what === 'gaste' ? 'out' : 'in';
+    renderWalletCategories(kind.value);
+    field = amount;
+  } else if (what === 'perla') {
+    field = $('#income-form').elements.amount;
+  } else {
+    // Sin cajitas todavía, lo primero es crear una.
+    field = state.boxes.length ? $('#move-form').elements.amount : $('#box-form').elements.name;
+  }
+  field.focus();
+}
+
 // ── Eventos (una sola vez) ──
 
 function bindEvents() {
@@ -478,18 +563,18 @@ function bindEvents() {
     writeUrl();
     renderAll();
   });
+  for (const button of document.querySelectorAll('[data-quick]')) {
+    button.addEventListener('click', () => quickEntry(button.dataset.quick));
+  }
+  $('#menu-open').addEventListener('click', () => setMenu(true));
+  $('#menu-close').addEventListener('click', () => setMenu(false));
+  $('#menu-shade').addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  window.matchMedia('(max-width: 999px)').addEventListener('change', () => setMenu(false));
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.addEventListener('click', (e) => {
       e.preventDefault();
-      if (state.view === tab.dataset.view) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      state.view = tab.dataset.view;
-      writeUrl();
-      renderAll();
-      window.scrollTo({ top: 0 });
-      scrollToToday();
+      goTo(tab.dataset.view);
     });
   }
   for (const chip of document.querySelectorAll('[data-filter]')) {
@@ -500,6 +585,7 @@ function bindEvents() {
     });
   }
   window.addEventListener('popstate', () => {
+    setMenu(false);
     readUrl();
     renderAll();
   });

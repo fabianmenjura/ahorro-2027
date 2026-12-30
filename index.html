@@ -80,14 +80,39 @@
 
     <!-- La planilla -->
     <section id="planner" hidden>
-      <!-- Las secciones: arriba en el computador, abajo (al alcance del pulgar) en el celular -->
-      <nav class="sections" aria-label="Secciones">
-        <a href="?vista=dias" class="sections__tab" data-view="dias"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Días</span></a>
-        <a href="?vista=cajitas" class="sections__tab" data-view="cajitas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajitas</span></a>
-        <a href="?vista=perla" class="sections__tab" data-view="perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>La Perla</span></a>
-        <a href="?vista=taxi" class="sections__tab" data-view="taxi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span></a>
-        <a href="?vista=gastos" class="sections__tab" data-view="gastos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5h12A1.5 1.5 0 0 0 20 18V9.5A1.5 1.5 0 0 0 18.5 8H5.5A1.5 1.5 0 0 1 5.5 4.5H17V8"/><circle cx="16.2" cy="13.7" r="1.2"/></svg><span>Gastos</span></a>
-        <a href="?vista=resumen" class="sections__tab" data-view="resumen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resumen</span></a>
+      <!-- El menú al costado. En el computador queda siempre a la vista; en pantallas
+           angostas se abre con el botón de abajo (al alcance del pulgar).
+           A la izquierda, lo que se anota a diario; a la derecha, las secciones. -->
+      <button type="button" class="menu-open" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menú</span></button>
+      <div class="menu-shade" id="menu-shade"></div>
+      <nav class="menu" id="menu" aria-label="Secciones">
+        <div class="menu__rail" role="group" aria-label="Anotar rápido">
+          <span class="menu__logo" aria-hidden="true">$</span>
+          <button type="button" class="menu__quick" data-quick="hoy" title="Marcar el día de hoy"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Hoy</span></button>
+          <button type="button" class="menu__quick" data-quick="taxi" title="Marcar hoy en el TAXI"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span></button>
+          <button type="button" class="menu__quick" data-quick="gaste" title="Anotar un gasto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg><span>Gasté</span></button>
+          <button type="button" class="menu__quick" data-quick="entro" title="Anotar plata que me entró"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></svg><span>Entró</span></button>
+          <button type="button" class="menu__quick" data-quick="perla" title="Anotar un movimiento de La Perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>Perla</span></button>
+          <button type="button" class="menu__quick" data-quick="cajita" title="Anotar en una cajita"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajita</span></button>
+        </div>
+        <div class="menu__panel">
+          <div class="menu__today">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
+            <p><small>Hoy es</small><strong id="menu-today"></strong></p>
+            <button type="button" class="menu__close" id="menu-close" aria-label="Cerrar el menú"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <p class="menu__title" id="menu-title"></p>
+          <p class="menu__sub" id="menu-sub"></p>
+          <h2 class="menu__group">Mis ahorros</h2>
+          <a href="?vista=dias" class="menu__link" data-view="dias"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Días</span><small class="menu__figure" data-figure="dias"></small></a>
+          <a href="?vista=taxi" class="menu__link" data-view="taxi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span><small class="menu__figure" data-figure="taxi"></small></a>
+          <a href="?vista=cajitas" class="menu__link" data-view="cajitas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajitas</span><small class="menu__figure" data-figure="cajitas"></small></a>
+          <h2 class="menu__group">Aparte del ahorro</h2>
+          <a href="?vista=perla" class="menu__link" data-view="perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>La Perla</span><small class="menu__figure" data-figure="perla"></small></a>
+          <a href="?vista=gastos" class="menu__link" data-view="gastos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5h12A1.5 1.5 0 0 0 20 18V9.5A1.5 1.5 0 0 0 18.5 8H5.5A1.5 1.5 0 0 1 5.5 4.5H17V8"/><circle cx="16.2" cy="13.7" r="1.2"/></svg><span>Gastos</span><small class="menu__figure" data-figure="gastos"></small></a>
+          <h2 class="menu__group">Revisar</h2>
+          <a href="?vista=resumen" class="menu__link" data-view="resumen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resumen</span></a>
+        </div>
       </nav>
 
       <div class="kpis">

@@ -324,3 +324,8 @@ export function renderWallet(summary, monthIso, todayIso) {
       el('span', { className: `wrow__money ${i.amount < 0 ? 'is-out' : 'is-in'}` }, `${i.amount < 0 ? '−' : '+'} ${formatMoney(Math.abs(i.amount))}`),
       el('button', { type: 'button', className: 'row-delete', dataset: { deleteWallet: i.id }, 'aria-label': `Borrar ${i.category}` }, '✕'))))));
 }
+
+/** Las cifras del menú: `{ dias: 28000, taxi: 0, … }`, una por sección. */
+export function renderMenuFigures(figures) {
+  for (const [view, value] of Object.entries(figures)) setText(`[data-figure="${view}"]`, value < 0 ? `− ${formatMoney(-value)}` : formatMoney(value));
+}
