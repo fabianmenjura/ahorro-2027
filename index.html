@@ -79,41 +79,68 @@
 
     <!-- La planilla -->
     <section id="planner" hidden>
-      <!-- El menú al costado: se abre y se cierra con el botón de la cabecera. En el
-           computador, cerrado deja a la vista la tira de anotar rápido.
-           A la izquierda, lo que se anota a diario; a la derecha, las secciones. -->
+      <!-- El menú al costado: se abre y se cierra con el botón de la cabecera. Un solo
+           listado por grupos (que se pliegan); el + anota sin buscar el formulario. -->
       <div class="menu-shade" id="menu-shade"></div>
       <nav class="menu" id="menu" aria-label="Secciones">
-        <div class="menu__rail" role="group" aria-label="Anotar rápido">
-          <span class="menu__logo" aria-hidden="true">$</span>
-          <button type="button" class="menu__quick" data-quick="hoy" title="Marcar el día de hoy"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Hoy</span></button>
-          <button type="button" class="menu__quick" data-quick="taxi" title="Marcar hoy en el TAXI"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span></button>
-          <button type="button" class="menu__quick" data-quick="gaste" title="Anotar un gasto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg><span>Gasté</span></button>
-          <button type="button" class="menu__quick" data-quick="entro" title="Anotar plata que me entró"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></svg><span>Entró</span></button>
-          <button type="button" class="menu__quick" data-quick="pago" title="Anotar algo por pagar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.5-1.8 1.5-1.8-1.5-1.8 1.5L8.400 19 6 20.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg><span>Pago</span></button>
-          <button type="button" class="menu__quick" data-quick="perla" title="Anotar un movimiento de La Perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>Perla</span></button>
-          <button type="button" class="menu__quick" data-quick="cajita" title="Anotar en una cajita"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajita</span></button>
-        </div>
         <div class="menu__panel">
           <div class="menu__today">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
             <p><small>Hoy es</small><strong id="menu-today"></strong></p>
             <button type="button" class="menu__close" id="menu-close" aria-label="Cerrar el menú"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
-          <p class="menu__title" id="menu-title"></p>
-          <p class="menu__sub" id="menu-sub"></p>
-          <h2 class="menu__group">Hoy</h2>
-          <a href="?vista=inicio" class="menu__link" data-view="inicio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11.5 12 4.5l8 7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></svg><span>Inicio</span></a>
-          <a href="?vista=pagos" class="menu__link" data-view="pagos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.5-1.8 1.5-1.8-1.5-1.8 1.5L8.400 19 6 20.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg><span>Pagos</span><small class="menu__figure" data-figure="pagos"></small></a>
-          <h2 class="menu__group">Mis ahorros</h2>
-          <a href="?vista=dias" class="menu__link" data-view="dias"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Días</span><small class="menu__figure" data-figure="dias"></small></a>
-          <a href="?vista=taxi" class="menu__link" data-view="taxi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span><small class="menu__figure" data-figure="taxi"></small></a>
-          <a href="?vista=cajitas" class="menu__link" data-view="cajitas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajitas</span><small class="menu__figure" data-figure="cajitas"></small></a>
-          <h2 class="menu__group">Aparte del ahorro</h2>
-          <a href="?vista=perla" class="menu__link" data-view="perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>La Perla</span><small class="menu__figure" data-figure="perla"></small></a>
-          <a href="?vista=gastos" class="menu__link" data-view="gastos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5h12A1.5 1.5 0 0 0 20 18V9.5A1.5 1.5 0 0 0 18.5 8H5.5A1.5 1.5 0 0 1 5.5 4.5H17V8"/><circle cx="16.2" cy="13.7" r="1.2"/></svg><span>Gastos</span><small class="menu__figure" data-figure="gastos"></small></a>
-          <h2 class="menu__group">Revisar</h2>
-          <a href="?vista=resumen" class="menu__link" data-view="resumen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resumen</span></a>
+          <a href="?vista=inicio" class="menu__link menu__link--home" data-view="inicio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11.5 12 4.5l8 7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></svg><span>Inicio</span></a>
+          <section class="menu__section" data-group="negocio">
+            <h2><button type="button" class="menu__group" aria-expanded="true" aria-controls="menu-negocio">Mi negocio<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg></button></h2>
+            <div id="menu-negocio">
+              <div class="menu__row">
+                <a href="?vista=vender" class="menu__link" data-view="vender"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4.5h2.200l2.300 10.500h10l2.200-7.500H6.500"/><circle cx="9" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/></svg><span>Vender</span><small class="menu__figure" data-figure="vender"></small></a>
+                <button type="button" class="menu__add" data-quick="venta" aria-label="Hacer una venta" title="Hacer una venta"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <div class="menu__row">
+                <a href="?vista=inventario" class="menu__link" data-view="inventario"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.500 8 4.300v8.400l-8 4.300-8-4.300V7.800z"/><path d="m4 7.800 8 4.300 8-4.300M12 12.100v8.400M8 5.700l8 4.300"/></svg><span>Inventario</span><small class="menu__figure" data-figure="inventario"></small></a>
+                <button type="button" class="menu__add" data-quick="producto" aria-label="Crear un producto" title="Crear un producto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <div class="menu__row">
+                <a href="?vista=compras" class="menu__link" data-view="compras"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.500h10.500v10H3zM13.500 10h4l3 3.200v3.300h-7"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="16.800" cy="17.500" r="1.800"/></svg><span>Compras</span></a>
+                <button type="button" class="menu__add" data-quick="compra" aria-label="Anotar una compra" title="Anotar una compra"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <div class="menu__row">
+                <a href="?vista=clientes" class="menu__link" data-view="clientes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.400 3-5.300 6.200-5.300s5.600 1.900 6.200 5.300M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.600c2 .7 3.300 2.400 3.700 4.900"/></svg><span>Clientes</span></a>
+                <button type="button" class="menu__add" data-quick="cliente" aria-label="Registrar un cliente" title="Registrar un cliente"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <a href="?vista=informes" class="menu__link" data-view="informes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v14.500A1.500 1.500 0 0 0 5.500 20H20"/><path d="m7.500 14.500 3.500-4 3 2.500 5-6M15.500 7H19v3.500"/></svg><span>Informes</span></a>
+            </div>
+          </section>
+          <section class="menu__section" data-group="plata">
+            <h2><button type="button" class="menu__group" aria-expanded="true" aria-controls="menu-plata">Mi plata<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg></button></h2>
+            <div id="menu-plata">
+              <div class="menu__row">
+                <a href="?vista=pagos" class="menu__link" data-view="pagos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.5-1.8 1.5-1.8-1.5-1.8 1.5L8.400 19 6 20.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg><span>Pagos</span><small class="menu__figure" data-figure="pagos"></small></a>
+                <button type="button" class="menu__add" data-quick="pago" aria-label="Anotar un pago" title="Anotar un pago"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <div class="menu__row">
+                <a href="?vista=gastos" class="menu__link" data-view="gastos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5h12A1.5 1.5 0 0 0 20 18V9.5A1.5 1.5 0 0 0 18.5 8H5.5A1.5 1.5 0 0 1 5.5 4.5H17V8"/><circle cx="16.2" cy="13.7" r="1.2"/></svg><span>Gastos</span><small class="menu__figure" data-figure="gastos"></small></a>
+                <button type="button" class="menu__add" data-quick="gaste" aria-label="Anotar en Gastos" title="Anotar en Gastos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <div class="menu__row">
+                <a href="?vista=perla" class="menu__link" data-view="perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>La Perla</span><small class="menu__figure" data-figure="perla"></small></a>
+                <button type="button" class="menu__add" data-quick="perla" aria-label="Anotar en La Perla" title="Anotar en La Perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+            </div>
+          </section>
+          <section class="menu__section" data-group="ahorros">
+            <h2><button type="button" class="menu__group" aria-expanded="true" aria-controls="menu-ahorros">Mis ahorros<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 10 5 5 5-5"/></svg></button></h2>
+            <div id="menu-ahorros">
+              <a href="?vista=dias" class="menu__link" data-view="dias"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Días</span><small class="menu__figure" data-figure="dias"></small></a>
+              <a href="?vista=taxi" class="menu__link" data-view="taxi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span><small class="menu__figure" data-figure="taxi"></small></a>
+              <div class="menu__row">
+                <a href="?vista=cajitas" class="menu__link" data-view="cajitas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajitas</span><small class="menu__figure" data-figure="cajitas"></small></a>
+                <button type="button" class="menu__add" data-quick="cajita" aria-label="Anotar en una cajita" title="Anotar en una cajita"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button>
+              </div>
+              <a href="?vista=resumen" class="menu__link" data-view="resumen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Resumen</span></a>
+            </div>
+          </section>
         </div>
       </nav>
 
@@ -280,6 +307,219 @@
           </div>
         </form>
       </dialog>
+
+      <!-- Mi negocio: aparte de los ahorros. Lo maneja js/shop.js -->
+      <div id="shop" data-view-panel="vender inventario compras clientes informes" hidden>
+        <p class="empty" id="shop-message">Cargando…</p>
+
+        <section data-shop="vender" hidden aria-labelledby="sell-title">
+          <h2 class="sr-only" id="sell-title">Vender</h2>
+          <div class="kpis kpis--pair" id="sell-kpis"></div>
+          <div class="duo">
+            <div>
+              <h3 class="section-title">¿Qué vendiste?</h3>
+              <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></svg><span class="sr-only">Buscar producto</span><input type="search" id="sell-search" placeholder="Buscar producto" autocomplete="off"></label>
+              <div class="tiles" id="sell-products"></div>
+              <button type="button" class="btn btn--plain btn--wide" id="sell-more" hidden></button>
+              <div class="none" id="sell-none" hidden>
+                <p id="sell-none-text"></p>
+                <button type="button" class="btn btn--plain" data-shop-new="producto">+ Nuevo producto</button>
+              </div>
+            </div>
+            <div>
+              <h3 class="section-title">Esta venta</h3>
+              <form class="wallet__form cart" id="sell-form">
+                <div id="cart"></div>
+                <div>
+                  <label class="wallet__field">Cliente <input type="text" name="customer" maxlength="60" autocomplete="off" placeholder="Opcional: escribe su nombre"></label>
+                  <div class="quick" id="sell-customers"></div>
+                  <p class="hint" id="sell-customer-note" hidden></p>
+                </div>
+                <div class="wallet__more">
+                  <label>Fecha <input type="date" name="day" required min="2020-01-01" max="2035-12-31"></label>
+                  <label>Nota <input type="text" name="note" maxlength="100" autocomplete="off" placeholder="Opcional"></label>
+                </div>
+                <div class="cart__end">
+                  <p><strong id="sell-total" aria-live="polite">$0</strong><small id="sell-profit"></small></p>
+                  <button type="submit" class="btn btn--primary">Registrar venta</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <h3 class="section-title">Historial de ventas</h3>
+          <div class="wdays" id="sales-list"></div>
+          <button type="button" class="btn btn--plain btn--wide" id="sales-more" hidden>Ver más ventas</button>
+        </section>
+
+        <section data-shop="inventario" hidden aria-labelledby="stock-title">
+          <h2 class="sr-only" id="stock-title">Inventario</h2>
+          <div class="kpis kpis--three" id="stock-kpis"></div>
+          <div class="tools">
+            <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></svg><span class="sr-only">Buscar producto</span><input type="search" id="product-search" placeholder="Buscar producto" autocomplete="off"></label>
+            <button type="button" class="btn btn--primary" data-shop-new="producto">+ Nuevo producto</button>
+          </div>
+          <div class="filters" id="stock-filters" role="group" aria-label="Filtrar productos">
+            <button type="button" class="chip" data-stock-filter="all">Todos <span></span></button>
+            <button type="button" class="chip" data-stock-filter="low">Se acaban <span></span></button>
+            <button type="button" class="chip" data-stock-filter="archived">Archivados <span></span></button>
+          </div>
+          <div class="table-wrap">
+            <table class="days items" id="products"></table>
+            <p class="empty" id="products-empty" hidden></p>
+          </div>
+        </section>
+
+        <section data-shop="compras" hidden aria-labelledby="buy-title">
+          <h2 class="sr-only" id="buy-title">Compras</h2>
+          <div class="kpis kpis--pair" id="buy-kpis"></div>
+          <div class="duo duo--even">
+            <div>
+              <h3 class="section-title">Anotar una compra</h3>
+              <form class="wallet__form" id="buy-form">
+                <div>
+                  <label class="wallet__field">Producto <input type="text" name="product" maxlength="60" autocomplete="off" placeholder="Escribe o escoge uno" required></label>
+                  <div class="quick" id="buy-products"></div>
+                  <p class="hint" id="buy-product-note" hidden></p>
+                </div>
+                <div class="wallet__more">
+                  <label>¿Cuántas? <input type="text" name="qty" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="24" required></label>
+                  <label>¿Cuánto costó? <input type="text" name="cost" inputmode="numeric" autocomplete="off" placeholder="2.500" required data-money></label>
+                </div>
+                <fieldset class="switch">
+                  <legend class="sr-only">¿Ese costo es de cada una o de todas?</legend>
+                  <label><input type="radio" name="mode" value="each" checked><span>Cada una</span></label>
+                  <label><input type="radio" name="mode" value="all"><span>Todas juntas</span></label>
+                </fieldset>
+                <label class="wallet__field">¿A cuánto vendes cada una? <input type="text" name="price" inputmode="numeric" autocomplete="off" placeholder="4.000" required data-money></label>
+                <p class="margin" id="buy-margin" aria-live="polite" hidden></p>
+                <div class="wallet__more">
+                  <label>Fecha <input type="date" name="day" required min="2020-01-01" max="2035-12-31"></label>
+                  <label>Proveedor o nota <input type="text" name="note" maxlength="100" autocomplete="off" placeholder="Opcional"></label>
+                </div>
+                <button type="submit" class="btn btn--primary">Guardar compra</button>
+              </form>
+            </div>
+            <div>
+              <h3 class="section-title">Lo que ha entrado</h3>
+              <div class="wdays" id="entries"></div>
+            </div>
+          </div>
+        </section>
+
+        <section data-shop="clientes" hidden aria-labelledby="customers-title">
+          <div id="customers-index">
+            <h2 class="sr-only" id="customers-title">Clientes</h2>
+            <div class="tools">
+              <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></svg><span class="sr-only">Buscar por nombre o celular</span><input type="search" id="customer-search" placeholder="Buscar por nombre o celular" autocomplete="off"></label>
+              <button type="button" class="btn btn--primary" data-shop-new="cliente">+ Nuevo cliente</button>
+            </div>
+            <div class="dues" id="customers"></div>
+          </div>
+          <div id="customer-page" hidden>
+            <p class="back"><a href="?vista=clientes" data-view="clientes">‹ Todos los clientes</a></p>
+            <div class="person">
+              <div>
+                <h2 id="customer-name"></h2>
+                <p class="hint" id="customer-contact"></p>
+              </div>
+              <button type="button" class="btn btn--plain" id="customer-edit">Editar</button>
+              <button type="button" class="btn btn--primary" id="customer-sell">Venderle</button>
+            </div>
+            <div class="kpis kpis--pair" id="customer-kpis"></div>
+            <div class="duo">
+              <div class="duo__side" id="customer-favorites-wrap">
+                <h3 class="section-title">Lo que más lleva</h3>
+                <ul class="cats" id="customer-favorites"></ul>
+              </div>
+              <div>
+                <h3 class="section-title">Historial de compras</h3>
+                <div class="wdays" id="customer-sales"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section data-shop="informes" hidden aria-labelledby="report-heading">
+          <h2 class="sr-only" id="report-heading">Informes</h2>
+          <fieldset class="switch switch--four" id="report-mode">
+            <legend class="sr-only">¿Qué período?</legend>
+            <label><input type="radio" name="report-mode" value="semana"><span>Semana</span></label>
+            <label><input type="radio" name="report-mode" value="mes" checked><span>Mes</span></label>
+            <label><input type="radio" name="report-mode" value="ano"><span>Año</span></label>
+            <label><input type="radio" name="report-mode" value="rango"><span>Fechas</span></label>
+          </fieldset>
+          <div class="range" id="report-range" hidden>
+            <label>Desde <input type="date" id="report-from" min="2020-01-01" max="2035-12-31"></label>
+            <label>Hasta <input type="date" id="report-to" min="2020-01-01" max="2035-12-31"></label>
+          </div>
+          <div class="wallet__month">
+            <button type="button" class="btn btn--plain" data-report-step="-1" aria-label="Período anterior">‹</button>
+            <h3 id="report-title" aria-live="polite"></h3>
+            <button type="button" class="btn btn--plain" data-report-step="1" aria-label="Período siguiente">›</button>
+          </div>
+          <div class="kpis kpis--four" id="report-kpis"></div>
+          <p class="empty none" id="report-none" hidden>No hay ventas en estas fechas.</p>
+          <div id="report-body">
+            <div class="chart-card">
+              <div class="chart-card__head">
+                <h3>Ventas y utilidad</h3>
+                <div class="chart-card__by" id="report-by" role="group" aria-label="Agrupar las barras"></div>
+              </div>
+              <div class="chart" id="report-chart"></div>
+              <details class="chart-card__table">
+                <summary>Ver las cifras en tabla</summary>
+                <div class="table-wrap"><table class="days" id="report-table"></table></div>
+              </details>
+            </div>
+            <div class="duo duo--even">
+              <div>
+                <h3 class="section-title">Productos vendidos</h3>
+                <ul class="cats" id="report-products"></ul>
+              </div>
+              <div>
+                <h3 class="section-title">Mejores clientes</h3>
+                <ul class="cats" id="report-customers"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <dialog class="pay" id="product-dialog" aria-labelledby="product-title">
+          <form class="wallet__form" id="product-form">
+            <h2 id="product-title"></h2>
+            <label class="wallet__field">Nombre <input type="text" name="name" maxlength="60" autocomplete="off" placeholder="Camiseta negra" required></label>
+            <div class="wallet__more">
+              <label>¿A cuánto la vendes? <input type="text" name="price" inputmode="numeric" autocomplete="off" placeholder="35.000" required data-money></label>
+              <label><span id="product-stock-ask">¿Cuántas tienes ya?</span> <input type="text" name="stock" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="0"></label>
+            </div>
+            <label class="wallet__field" id="product-cost" hidden>¿Cuánto te costó cada una? <input type="text" name="cost" inputmode="numeric" autocomplete="off" placeholder="20.000" data-money></label>
+            <p class="hint" id="product-stock-hint"></p>
+            <p class="margin" id="product-margin" aria-live="polite" hidden></p>
+            <label class="wallet__field">Avísame cuando queden <input type="text" name="min" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+            <p class="error" data-error role="alert"></p>
+            <div class="pay__actions">
+              <button type="button" class="btn btn--plain" data-close-dialog>Cancelar</button>
+              <button type="submit" class="btn btn--primary">Guardar</button>
+            </div>
+            <button type="button" class="link link--end" id="product-remove" hidden></button>
+          </form>
+        </dialog>
+
+        <dialog class="pay" id="customer-dialog" aria-labelledby="customer-form-title">
+          <form class="wallet__form" id="customer-form">
+            <h2 id="customer-form-title"></h2>
+            <label class="wallet__field">Nombre <input type="text" name="name" maxlength="60" autocomplete="off" placeholder="Ana Gómez" required></label>
+            <label class="wallet__field">Celular <input type="tel" name="phone" maxlength="20" autocomplete="off" placeholder="Opcional: 300 123 4567"></label>
+            <label class="wallet__field">Nota <input type="text" name="note" maxlength="100" autocomplete="off" placeholder="Opcional: dirección, talla…"></label>
+            <p class="error" data-error role="alert"></p>
+            <div class="pay__actions">
+              <button type="button" class="btn btn--plain" data-close-dialog>Cancelar</button>
+              <button type="submit" class="btn btn--primary">Guardar</button>
+            </div>
+            <button type="button" class="link link--end" id="customer-remove" hidden></button>
+          </form>
+        </dialog>
+      </div>
 
       <!-- La Perla: la plata que llega del negocio, aparte de todo lo demás -->
       <section class="boxes" id="perla" data-view-panel="perla" hidden aria-labelledby="perla-title">

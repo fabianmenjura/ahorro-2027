@@ -5,22 +5,30 @@ import {
 import {
   $, dayRow, renderBillKinds, renderBillKpis, renderBillSide, renderBills, renderBillsMessage, renderBoxes, renderCumulative, renderHome, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderReminders, renderTaxi, renderWallet, renderWalletCategories, toast,
 } from './ui.js';
+import { SHOP_VIEWS, createShop } from './shop.js';
 
 const params = new URLSearchParams(window.location.search);
 const api = params.has('demo') ? await import('./api-demo.js') : await import('./api.js');
+const shopApi = params.has('demo') ? await import('./shop-api-demo.js') : await import('./shop-api.js');
 
 const RATE_KEY = 'ahorro-2027-rate';
 const MENU_KEY = 'ahorro-2027-menu';
-const VIEWS = ['inicio', 'pagos', 'dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
-const MENU_TEXTS = {
-  inicio: ['Inicio', 'Lo que hay que atender hoy'],
-  pagos: ['Pagos', 'Lo que debes y lo que te deben'],
-  dias: ['Días', 'Marcar lo que ahorras cada día'],
-  taxi: ['TAXI', 'El otro ahorro del año'],
-  cajitas: ['Cajitas', 'Dónde está la plata y qué rinde'],
-  perla: ['La Perla', 'Lo que entra y sale del negocio'],
-  gastos: ['Gastos', 'En qué se va y qué te entra'],
-  resumen: ['Resumen', 'Cómo va todo el año'],
+const GROUPS_KEY = 'ahorro-2027-menu-grupos';
+const VIEWS = ['inicio', 'pagos', 'dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen', ...SHOP_VIEWS];
+const VIEW_NAMES = {
+  inicio: 'Inicio',
+  pagos: 'Pagos',
+  dias: 'Días',
+  taxi: 'TAXI',
+  cajitas: 'Cajitas',
+  perla: 'La Perla',
+  gastos: 'Gastos',
+  resumen: 'Resumen',
+  vender: 'Vender',
+  inventario: 'Inventario',
+  compras: 'Compras',
+  clientes: 'Clientes',
+  informes: 'Informes',
 };
 const FILTERS = {
   all: () => true,
@@ -50,6 +58,16 @@ const state = {
   billsMessage: 'Cargando…', // null cuando ya se leyeron
   walletMonth: `${localIso(new Date()).slice(0, 7)}-01`,
 };
+
+const shop = createShop({
+  api: shopApi,
+  today: state.todayIso,
+  goTo,
+  onChange() {
+    renderMenu();
+    if (state.view === 'inicio') renderHomePanel();
+  },
+});
 
 /** El ahorro que se está mirando en la lista de días. */
 function currentPlan() {
@@ -82,11 +100,13 @@ function readUrl() {
         : p.get('perla') === '1' ? 'perla'
           : p.has('mes') ? 'dias' : 'inicio';
   state.filter = p.get('filtro') in FILTERS ? p.get('filtro') : 'all';
+  shop.customer = p.get('cliente');
 }
 
 function writeUrl() {
   const p = new URLSearchParams({ vista: state.view, mes: String(state.month + 1) });
   if (state.filter !== 'all') p.set('filtro', state.filter);
+  if (state.view === 'clientes' && shop.customer) p.set('cliente', shop.customer);
   const demo = params.has('demo') ? 'demo&' : '';
   window.history.pushState(null, '', `?${demo}${p}`);
 }
@@ -136,6 +156,7 @@ function renderAll() {
   if (state.view === 'cajitas') renderBoxesPanel();
   renderIncomePanel();
   if (state.view === 'gastos') renderWalletPanel();
+  shop.render(state.view);
   renderBillsPanel();
   renderTable();
   renderSummary();
@@ -260,7 +281,7 @@ function renderBillsPanel() {
   if (state.view === 'inicio') {
     renderReminders(summary, ['dias', 'taxi'].map((view) => {
       const { days, entries } = state.plans[view];
-      return { view, name: MENU_TEXTS[view][0], ...savingsReminder(days, entries, state.todayIso) };
+      return { view, name: VIEW_NAMES[view], ...savingsReminder(days, entries, state.todayIso) };
     }));
   }
   if (state.billsMessage) renderBillsMessage(state.billsMessage);
@@ -275,6 +296,7 @@ function renderHomePanel() {
     taxi: summarizeYear(taxi.days, taxi.entries, state.todayIso, TAXI_GOAL),
     boxes: summarizeBoxes(state.boxes, state.movements, state.todayIso).total,
     perla: summarizeIncome(state.incomes, state.todayIso).thisMonth,
+    shop: shop.summary(),
   });
 }
 
@@ -655,10 +677,8 @@ function onRate(value) {
 function renderMenu() {
   const { dias, taxi } = state.plans;
   const month = `${state.todayIso.slice(0, 7)}-01`;
-  const [title, sub] = MENU_TEXTS[state.view];
-  $('#menu-title').textContent = title;
-  $('#menu-sub').textContent = sub;
-  $('#top-sub').textContent = title;
+  const business = shop.summary();
+  $('#top-sub').textContent = VIEW_NAMES[state.view];
   const today = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })
     .replace(',', '').replace(' de ', ' '); // «miércoles 30 dic»: cabe en un renglón
   $('#menu-today').textContent = today[0].toUpperCase() + today.slice(1);
@@ -669,6 +689,8 @@ function renderMenu() {
     perla: summarizeIncome(state.incomes, state.todayIso).total.net,
     gastos: summarizeWallet(state.wallet, state.todayIso, month).month.net,
     pagos: billsSummary().late.total + billsSummary().next30.total,
+    vender: business ? business.total : '',
+    inventario: business?.low ? `${business.low} por acabarse` : '',
   });
 }
 
@@ -702,9 +724,23 @@ function toggleMenu() {
   syncMenuButton();
 }
 
-function goTo(view) {
+/** Pliega o abre un grupo del menú, y se acuerda. */
+function setGroup(section, open) {
+  const button = section.querySelector('.menu__group');
+  button.setAttribute('aria-expanded', String(open));
+  $(`#${button.getAttribute('aria-controls')}`).hidden = !open;
+  const folded = [...document.querySelectorAll('.menu__group[aria-expanded="false"]')].map((b) => b.closest('[data-group]').dataset.group);
+  localStorage.setItem(GROUPS_KEY, folded.join(' '));
+}
+
+/** Va a una sección; `customer` abre la ficha de ese cliente. */
+function goTo(view, { customer = null } = {}) {
   setMenu(false);
-  if (state.view === view) {
+  const group = $(`#menu [data-view="${view}"]`).closest('[data-group]');
+  if (group) setGroup(group, true); // que se vea marcado dónde estás
+  const sameCustomer = shop.customer === customer;
+  shop.customer = customer;
+  if (state.view === view && sameCustomer) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
@@ -717,20 +753,17 @@ function goTo(view) {
 
 /** Lo que se anota a diario, a un toque: abre la sección con el campo listo para escribir. */
 function quickEntry(what) {
-  const plan = { hoy: 'dias', taxi: 'taxi' }[what];
-  if (plan) {
-    if (state.todayIso.startsWith(String(YEAR))) state.month = Number(state.todayIso.slice(5, 7)) - 1;
-    state.filter = 'all'; // con un filtro puesto, el día de hoy podría no estar en la lista
-    goTo(plan);
-    renderAll();
-    scrollToToday();
+  goTo({
+    gaste: 'gastos', perla: 'perla', cajita: 'cajitas', pago: 'pagos', deben: 'pagos', venta: 'vender', producto: 'inventario', compra: 'compras', cliente: 'clientes',
+  }[what]);
+  if (SHOP_VIEWS.includes(state.view)) {
+    shop.quick(what);
     return;
   }
-  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas', pago: 'pagos', deben: 'pagos' }[what]);
   let field;
-  if (what === 'gaste' || what === 'entro') {
+  if (what === 'gaste') {
     const { kind, amount } = $('#wallet-form').elements;
-    kind.value = what === 'gaste' ? 'out' : 'in';
+    kind.value = 'out';
     renderWalletCategories(kind.value);
     field = amount;
   } else if (what === 'pago' || what === 'deben') {
@@ -783,6 +816,7 @@ function bindEvents() {
     goTo(link.dataset.go);
   });
   $('#pay-form').addEventListener('submit', onPay);
+  shop.bind();
   $('#pay-cancel').addEventListener('click', () => $('#pay-dialog').close());
   $('#box-form').addEventListener('submit', onBoxCreate);
   $('#move-form').addEventListener('submit', onMoveCreate);
@@ -804,6 +838,12 @@ function bindEvents() {
   }
   document.body.classList.toggle('menu-is-folded', localStorage.getItem(MENU_KEY) === 'folded');
   syncMenuButton();
+  const foldedGroups = (localStorage.getItem(GROUPS_KEY) ?? '').split(' ');
+  for (const section of document.querySelectorAll('[data-group]')) {
+    if (foldedGroups.includes(section.dataset.group)) setGroup(section, false);
+    const button = section.querySelector('.menu__group');
+    button.addEventListener('click', () => setGroup(section, button.getAttribute('aria-expanded') === 'false'));
+  }
   $('#menu-open').addEventListener('click', toggleMenu);
   $('#menu-close').addEventListener('click', () => setMenu(false));
   $('#menu-shade').addEventListener('click', () => setMenu(false));
@@ -920,6 +960,7 @@ async function enter(user) {
   renderAll();
   scrollToToday();
   loadBills();
+  shop.load((reading) => withTimeout(reading, LOAD_TIMEOUT_MS, 'Tu negocio no cargó a tiempo.'));
   // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
   try {
     const [{ boxes, movements }, incomes, wallet] = await withTimeout(

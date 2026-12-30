@@ -27,14 +27,20 @@ js/api-demo.js         lo mismo, guardando en el navegador (?demo)
 js/ui.js               lo que se pinta
 js/main.js             arranque, estado y eventos
 js/config.js           URL y llave pública de Supabase
+js/shop.js             «Mi negocio»: vender, inventario, compras, clientes e informes
+js/shop-calc.js        existencias, costo promedio, utilidad y períodos (funciones puras)
+js/shop-ui.js          lo que se pinta del negocio
+js/shop-api.js         el negocio en Supabase (shop-api-demo.js, en el navegador)
+js/chart.js            la gráfica de barras, en SVG y sin librerías
 supabase/schema.sql    la tabla y su seguridad por usuario
 supabase/cajitas.sql   las cajitas de ahorro y sus movimientos
 supabase/la-perla.sql  la plata que llega de La Perla (aparte del ahorro)
 supabase/taxi.sql      los días del TAXI, el otro ahorro ($10.000.000)
 supabase/gastos.sql    lo que se gasta y lo que entra cada día
 supabase/pagos.sql     lo que hay que pagar y lo que me deben
+supabase/negocio.sql   productos, clientes, compras y ventas
 supabase/me-deben.sql  solo para bases que ya tenían la primera pagos.sql
-tests/calc.test.js     pruebas de los cálculos (node --test)
+tests/                 pruebas de los cálculos (node --test)
 .github/workflows/     pruebas + publicación en cada push a main
 ```
 
@@ -46,6 +52,9 @@ Reglas que sigue el código:
   de `schema.sql` no dejan leer ni escribir lo de otro. Por eso la llave de
   `config.js` puede ser pública.
 - **La plata va en pesos enteros** (`bigint`), nunca en decimales.
+- **Las existencias no se guardan, se calculan**: lo que entró menos lo que se
+  vendió. El costo es el promedio de lo que hay y se copia en cada venta, así
+  que una compra más cara no cambia la utilidad de lo ya vendido.
 - **Se guarda al salir del campo**. La pantalla cambia al instante y, si la
   base falla, se deshace y avisa.
 - **Nada de `innerHTML` con lo que escribe la persona** (notas): todo va por
@@ -58,7 +67,7 @@ Reglas que sigue el código:
 ### 1. Supabase (la base)
 
 1. Crea una cuenta en <https://supabase.com> y un proyecto nuevo (plan Free).
-2. **SQL Editor › New query**: pega el contenido de `supabase/schema.sql` y dale **Run**. Luego, igual, `supabase/cajitas.sql`, `supabase/la-perla.sql`, `supabase/taxi.sql`, `supabase/gastos.sql` y `supabase/pagos.sql`.
+2. **SQL Editor › New query**: pega el contenido de `supabase/schema.sql` y dale **Run**. Luego, igual, `supabase/cajitas.sql`, `supabase/la-perla.sql`, `supabase/taxi.sql`, `supabase/gastos.sql`, `supabase/pagos.sql` y `supabase/negocio.sql`.
 3. **Project Settings › API**: copia la **Project URL** y la llave **anon / publishable**
    en `js/config.js`. La llave `service_role` / `secret` **no** va ahí.
 4. **Authentication › URL Configuration**: en **Site URL** pon la dirección

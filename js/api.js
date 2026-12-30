@@ -9,10 +9,11 @@ const TABLES = { dias: 'savings_entries', taxi: 'taxi_entries' };
 
 export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
-const client = isConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+/** La conexión, con la sesión de quien entró. Fuera de aquí solo la usa shop-api.js. */
+export const client = isConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 /** Un error de Supabase con un mensaje que se le puede mostrar a la persona. */
-function fail(error, fallback) {
+export function fail(error, fallback) {
   console.error(error);
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   throw new Error(offline ? 'Sin internet: no se pudo guardar.' : fallback);

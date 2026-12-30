@@ -5,8 +5,8 @@ import {
 } from './calc.js';
 
 const rateText = (rate) => rate.toLocaleString('es-CO', { maximumFractionDigits: 3 });
-const monthLabel = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-const dayLabel = (iso) => {
+export const monthLabel = (iso) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+export const dayLabel = (iso) => {
   const d = new Date(`${iso}T00:00:00Z`);
   return `${WEEKDAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()].slice(0, 3).toLowerCase()} ${iso.slice(0, 4)}`;
 };
@@ -29,7 +29,7 @@ export function setText(selector, text) {
   $(selector).textContent = text;
 }
 
-const percent = (ratio) => `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`;
+export const percent = (ratio) => `${(ratio * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`;
 
 /** Los cuatro indicadores de arriba. `account` es lo que rinde la plata ya ahorrada. */
 export function renderKpis(summary, account) {
@@ -325,15 +325,15 @@ export function renderWallet(summary, monthIso, todayIso) {
       el('button', { type: 'button', className: 'row-delete', dataset: { deleteWallet: i.id }, 'aria-label': `Borrar ${i.category}` }, '✕'))))));
 }
 
-/** Las cifras del menú: `{ dias: 28000, taxi: 0, … }`, una por sección. */
+/** Las cifras del menú: `{ dias: 28000, inventario: '2 por acabarse' }`, una por sección. */
 export function renderMenuFigures(figures) {
-  for (const [view, value] of Object.entries(figures)) setText(`[data-figure="${view}"]`, value < 0 ? `− ${formatMoney(-value)}` : formatMoney(value));
+  for (const [view, value] of Object.entries(figures)) setText(`[data-figure="${view}"]`, typeof value === 'number' ? signedMoney(value) : value);
 }
 
 // ── Pagos e Inicio ──
 
-const signedMoney = (n) => (n < 0 ? `− ${formatMoney(-n)}` : formatMoney(n));
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const signedMoney = (n) => (n < 0 ? `− ${formatMoney(-n)}` : formatMoney(n));
+export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** «Venció hace 3 días», «Vence hoy», «Vence mañana», «Vence en 5 días». */
 function whenText(days, verb = ['Venció', 'Vence']) {
@@ -343,7 +343,7 @@ function whenText(days, verb = ['Venció', 'Vence']) {
 }
 
 /** «Vie 1 ene»: en los avisos el año sobra, y en el celular no cabe. */
-const shortDay = (iso) => dayLabel(iso).slice(0, -5);
+export const shortDay = (iso) => dayLabel(iso).slice(0, -5);
 const toneOf = (days) => (days < 0 ? 'late' : days <= SOON_DAYS ? 'soon' : 'later');
 
 function dueRow({ tone, title, detail, amount, action }) {
@@ -454,7 +454,7 @@ export function renderBillsMessage(message) {
 }
 
 /** Las cifras de Inicio que no son de pagos, y «Cómo vas»: una línea por sección. */
-export function renderHome({ month, dias, taxi, boxes, perla }) {
+export function renderHome({ month, dias, taxi, boxes, perla, shop }) {
   setText('#h-left', signedMoney(month.net));
   $('#h-left').dataset.tone = month.net < 0 ? 'bad' : '';
   setText('#h-in', formatMoney(month.in));
@@ -470,6 +470,7 @@ export function renderHome({ month, dias, taxi, boxes, perla }) {
     progress === undefined ? null : el('span', { className: 'bar', 'aria-hidden': 'true' }, el('span', { style: `width:${progress * 100}%` })),
     el('small', {}, detail));
   $('#goals').replaceChildren(
+    shop ? goal('vender', 'Mi negocio', formatMoney(shop.total), `Vendido este mes · ganaste ${signedMoney(shop.profit)}${shop.low ? ` · ${plural(shop.low, 'producto', 'productos')} por acabarse` : ''}`) : '',
     goal('dias', 'Días', `${percent(dias.progress)}`, `${formatMoney(dias.saved)} de ${formatMoney(dias.goal)} · ${pace(dias)}`, dias.progress),
     goal('taxi', 'TAXI', `${percent(taxi.progress)}`, `${formatMoney(taxi.saved)} de ${formatMoney(taxi.goal)} · ${pace(taxi)}`, taxi.progress),
     goal('cajitas', 'Cajitas', formatMoney(boxes.balance), `Te han dado ${formatMoney(boxes.earned)} de intereses`),
