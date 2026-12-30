@@ -32,7 +32,8 @@ supabase/cajitas.sql   las cajitas de ahorro y sus movimientos
 supabase/la-perla.sql  la plata que llega de La Perla (aparte del ahorro)
 supabase/taxi.sql      los días del TAXI, el otro ahorro ($10.000.000)
 supabase/gastos.sql    lo que se gasta y lo que entra cada día
-supabase/pagos.sql     facturas, cuotas y lo que haya que pagar
+supabase/pagos.sql     lo que hay que pagar y lo que me deben
+supabase/me-deben.sql  solo para bases que ya tenían la primera pagos.sql
 tests/calc.test.js     pruebas de los cálculos (node --test)
 .github/workflows/     pruebas + publicación en cada push a main
 ```
@@ -49,8 +50,8 @@ Reglas que sigue el código:
   base falla, se deshace y avisa.
 - **Nada de `innerHTML` con lo que escribe la persona** (notas): todo va por
   `textContent`.
-- **El mes, la vista y el filtro van en la URL** (`?mes=3&filtro=pending`):
-  se puede recargar y usar el botón «atrás».
+- **La página abre siempre en Inicio**. De ahí en adelante el mes, la vista y el
+  filtro van en la URL para que sirva el botón «atrás».
 
 ## Ponerlo a andar
 

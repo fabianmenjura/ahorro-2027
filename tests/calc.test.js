@@ -252,3 +252,20 @@ test('Recordatorio del ahorro: los días sin marcar, el de hoy y el primero del 
   assert.equal(savingsReminder(days, new Map(), '2026-12-01').next, null);
   assert.equal(savingsReminder(days, entries, '2027-01-01').next, null);
 });
+
+test('Me deben: va aparte de lo que debo, llega por partes y cuenta las cuotas lejanas', () => {
+  const bills = [
+    { id: 'luz', amount: 100_000, due: '2027-03-10', monthly: false, total: null },
+    { id: 'carlos', amount: 200_000, due: '2027-03-05', monthly: false, total: null, owed: true },
+    { id: 'ana', amount: 50_000, due: '2027-03-20', monthly: true, total: 6, owed: true },
+  ];
+  const payments = [{ billId: 'carlos', due: '2027-03-05', day: '2027-03-06', amount: 80_000 }];
+  const s = summarizeBills(bills, payments, '2027-03-08');
+  assert.deepEqual(s.pending.map((p) => p.bill.id), ['luz']);
+  assert.deepEqual(s.owed.pending.map((p) => [p.bill.id, p.amount]), [['carlos', 120_000], ['ana', 50_000]]);
+  assert.deepEqual([s.owed.count, s.owed.total], [2, 420_000]);
+  assert.deepEqual(s.owed.late, { count: 1, total: 120_000 });
+  assert.deepEqual(s.paidThisMonth, { count: 0, total: 0 });
+  const done = summarizeBills(bills, [...payments, { billId: 'carlos', due: '2027-03-05', day: '2027-03-08', amount: 120_000 }], '2027-03-08');
+  assert.deepEqual([done.owed.count, done.owed.total], [1, 300_000]);
+});

@@ -1,6 +1,7 @@
 -- Pagos: facturas, cuotas y lo que haya que pagar, y lo que ya se pagó.
 -- Se corre UNA vez en Supabase › SQL Editor, DESPUÉS de gastos.sql. Volver a
--- correrlo no rompe nada.
+-- correrlo no rompe nada. Si la base ya tenía estas tablas sin «owed» ni «part»,
+-- corre además me-deben.sql.
 
 create table if not exists public.bills (
   id         uuid        primary key default gen_random_uuid(),
@@ -11,6 +12,7 @@ create table if not exists public.bills (
   due        date        not null,                     -- el primer vencimiento
   monthly    boolean     not null default false,
   total      integer,                                  -- cuántas cuotas; null = sin fin (o una sola vez)
+  owed       boolean     not null default false,       -- true = me lo deben a mí
   created_at timestamptz not null default now(),
   constraint bills_name_ok   check (char_length(name) between 1 and 60),
   constraint bills_kind_ok   check (char_length(kind) between 1 and 30),
@@ -27,8 +29,9 @@ create table if not exists public.bill_payments (
   day        date        not null,                     -- cuándo
   amount     bigint      not null,
   wallet_id  uuid        references public.wallet_entries (id) on delete set null, -- su gasto, si se sumó
+  part       smallint    not null default 0,           -- lo que me deben puede llegar por partes: 0, 1, 2…
   created_at timestamptz not null default now(),
-  constraint bill_payments_once      unique (bill_id, due), -- una cuota no se paga dos veces
+  constraint bill_payments_once      unique (bill_id, due, part), -- lo que debo no se paga dos veces
   constraint bill_payments_day_ok    check (day between date '2020-01-01' and date '2035-12-31'),
   constraint bill_payments_amount_ok check (amount between 1 and 1000000000)
 );

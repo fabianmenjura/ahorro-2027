@@ -130,19 +130,25 @@
           <p class="card__sub" id="b-late-sub"></p>
         </article>
 
+        <article class="card" data-show="inicio pagos">
+          <h2 class="card__label">Me deben</h2>
+          <p class="card__value" id="b-owed">$0</p>
+          <p class="card__sub" id="b-owed-sub"></p>
+        </article>
+
         <article class="card" data-show="pagos">
           <h2 class="card__label">Pagado este mes</h2>
           <p class="card__value" id="b-paid">$0</p>
           <p class="card__sub" id="b-paid-sub"></p>
         </article>
 
-        <article class="card" data-show="inicio">
+        <article class="card card--half" data-show="inicio">
           <h2 class="card__label">Te queda este mes</h2>
           <p class="card__value" id="h-left">$0</p>
           <p class="card__sub">Entró <strong id="h-in">$0</strong> · gastaste <strong id="h-out">$0</strong></p>
         </article>
 
-        <article class="card" data-show="inicio">
+        <article class="card card--half" data-show="inicio">
           <h2 class="card__label">Ahorrado en total</h2>
           <p class="card__value" id="h-saved">$0</p>
           <p class="card__sub" id="h-saved-sub">Días y TAXI</p>
@@ -201,8 +207,12 @@
       <div class="home" data-view-panel="inicio" hidden>
         <section aria-labelledby="reminders-title">
           <h2 class="section-title" id="reminders-title">Recordatorios</h2>
+          <div class="home__add">
+            <button type="button" class="btn btn--primary" data-quick="pago">+ Yo debo</button>
+            <button type="button" class="btn btn--plain" data-quick="deben">+ Me deben</button>
+          </div>
           <div class="dues" id="reminders"></div>
-          <p class="hint home__more"><a href="?vista=pagos" data-view="pagos">Ver y anotar pagos</a></p>
+          <p class="hint home__more"><a href="?vista=pagos" data-view="pagos">Ver todos los pagos</a></p>
         </section>
         <section aria-labelledby="progress-title">
           <h2 class="section-title" id="progress-title">Cómo vas</h2>
@@ -217,16 +227,24 @@
         <h3 class="section-title">Por pagar</h3>
         <div class="dues" id="bills-pending"></div>
 
-        <h3 class="section-title">Anotar algo por pagar</h3>
+        <h3 class="section-title">Me deben</h3>
+        <div class="dues" id="bills-owed"></div>
+
+        <h3 class="section-title">Anotar</h3>
         <form class="wallet__form" id="bill-form">
-          <label class="wallet__field">¿Qué es? <input type="text" name="name" maxlength="60" autocomplete="off" placeholder="Luz, arriendo, cuota de la moto…" required></label>
-          <fieldset class="picks">
+          <fieldset class="switch" id="bill-side">
+            <legend class="sr-only">¿Debes o te deben?</legend>
+            <label><input type="radio" name="side" value="mine" checked><span>Yo debo</span></label>
+            <label><input type="radio" name="side" value="owed"><span>Me deben</span></label>
+          </fieldset>
+          <label class="wallet__field"><span id="bill-name-ask">¿Qué es?</span> <input type="text" name="name" maxlength="60" autocomplete="off" placeholder="Luz, arriendo, cuota de la moto…" required></label>
+          <fieldset class="picks" id="bill-kind-field">
             <legend>Tipo</legend>
             <div class="picks__list" id="bill-kinds"></div>
           </fieldset>
           <div class="wallet__more">
             <label>Valor <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="120.000" required data-money></label>
-            <label>Vence el <input type="date" name="due" required></label>
+            <label><span id="bill-due-ask">Vence el</span> <input type="date" name="due" required></label>
           </div>
           <fieldset class="switch" id="bill-repeat">
             <legend class="sr-only">¿Se repite?</legend>
@@ -242,7 +260,7 @@
           <div class="dues" id="bills-all"></div>
         </div>
         <div id="bills-paid-wrap" hidden>
-          <h3 class="section-title">Lo último que pagaste</h3>
+          <h3 class="section-title">Últimos movimientos</h3>
           <div class="dues" id="bills-paid"></div>
         </div>
       </section>
@@ -252,13 +270,13 @@
           <h2 id="pay-title"></h2>
           <p class="hint" id="pay-sub"></p>
           <div class="wallet__more">
-            <label>¿Cuánto pagaste? <input type="text" name="amount" inputmode="numeric" autocomplete="off" required data-money></label>
+            <label><span id="pay-ask">¿Cuánto pagaste?</span> <input type="text" name="amount" inputmode="numeric" autocomplete="off" required data-money></label>
             <label>¿Cuándo? <input type="date" name="day" required></label>
           </div>
           <label class="pay__wallet"><input type="checkbox" name="wallet" checked> Sumarlo también en Gastos</label>
           <div class="pay__actions">
             <button type="button" class="btn btn--plain" id="pay-cancel">Cancelar</button>
-            <button type="submit" class="btn btn--primary">Pagado</button>
+            <button type="submit" class="btn btn--primary" id="pay-ok">Pagado</button>
           </div>
         </form>
       </dialog>

@@ -600,6 +600,14 @@ html { scroll-padding-top: 76px; }
 /* ── Pagos e Inicio ── */
 .home { display: grid; gap: 0 20px; }
 .home__more { margin-top: 10px; }
+.home__add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.home__add .btn { min-height: 44px; }
+/* Inicio: tres tarjetas de pagos arriba y dos debajo */
+@media (min-width: 641px) {
+  body[data-view='inicio'] .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  body[data-view='inicio'] .card { grid-column: span 2; }
+  body[data-view='inicio'] .card--half { grid-column: span 3; }
+}
 .home__more a { display: inline-block; padding: 8px 0; color: var(--green-700); font-weight: 600; }
 .dues { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .due {
@@ -615,6 +623,8 @@ html { scroll-padding-top: 76px; }
 .due[data-tone='soon'] { background: var(--gold-bg); }
 .due[data-tone='late'] small { color: var(--bad); }
 .due[data-tone='soon'] small { color: var(--gold); }
+.due[data-tone='owed'] { background: var(--green-100); }
+.due[data-tone='owed'] small { color: var(--good); }
 .due__what { display: grid; font-size: 0.95rem; overflow-wrap: anywhere; }
 .due__what small { color: var(--muted); font-size: 0.8rem; }
 .due__money { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -679,7 +689,7 @@ html { scroll-padding-top: 76px; }
 
   .kpis { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .card { padding: 12px 14px; }
-  .card--wide { grid-column: 1 / -1; }
+  .card--wide, body[data-view='inicio'] .card:has(#h-saved) { grid-column: 1 / -1; }
   .card__value { font-size: 1.3rem; margin: 4px 0; }
   .card__sub { font-size: 0.78rem; }
   .card__extra { display: none; }

@@ -165,10 +165,10 @@ export async function deleteWallet(id) {
 
 // ── Pagos: cuentas por pagar y lo que ya se pagó ──
 
-const toBill = (row) => ({ id: row.id, name: row.name, kind: row.kind, amount: Number(row.amount), due: row.due, monthly: row.monthly, total: row.total });
-const toPayment = (row) => ({ id: row.id, billId: row.bill_id, due: row.due, day: row.day, amount: Number(row.amount), walletId: row.wallet_id });
-const BILL_COLUMNS = 'id, name, kind, amount, due, monthly, total';
-const PAYMENT_COLUMNS = 'id, bill_id, due, day, amount, wallet_id';
+const toBill = (row) => ({ id: row.id, name: row.name, kind: row.kind, amount: Number(row.amount), due: row.due, monthly: row.monthly, total: row.total, owed: row.owed });
+const toPayment = (row) => ({ id: row.id, billId: row.bill_id, due: row.due, day: row.day, amount: Number(row.amount), walletId: row.wallet_id, part: row.part });
+const BILL_COLUMNS = 'id, name, kind, amount, due, monthly, total, owed';
+const PAYMENT_COLUMNS = 'id, bill_id, due, day, amount, wallet_id, part';
 
 export async function loadBills() {
   const [bills, payments] = await Promise.all([
@@ -180,9 +180,9 @@ export async function loadBills() {
   return { bills: bills.data.map(toBill), payments: payments.data.map(toPayment) };
 }
 
-export async function addBill({ name, kind, amount, due, monthly, total }) {
+export async function addBill({ name, kind, amount, due, monthly, total, owed }) {
   const { data, error } = await client.from('bills')
-    .insert({ name, kind, amount, due, monthly, total }).select(BILL_COLUMNS).single();
+    .insert({ name, kind, amount, due, monthly, total, owed }).select(BILL_COLUMNS).single();
   if (error) fail(error, 'No se pudo guardar.');
   return toBill(data);
 }
@@ -197,9 +197,9 @@ export async function deleteBill(id) {
   if (error) fail(error, 'No se pudo borrar.');
 }
 
-export async function addPayment({ billId, due, day, amount, walletId }) {
+export async function addPayment({ billId, due, day, amount, walletId, part }) {
   const { data, error } = await client.from('bill_payments')
-    .insert({ bill_id: billId, due, day, amount, wallet_id: walletId }).select(PAYMENT_COLUMNS).single();
+    .insert({ bill_id: billId, due, day, amount, wallet_id: walletId, part }).select(PAYMENT_COLUMNS).single();
   if (error) fail(error, 'No se pudo guardar el pago.');
   return toPayment(data);
 }

@@ -355,12 +355,13 @@ function dueRow({ tone, title, detail, amount, action }) {
 
 function billRow({ bill, due, days, number, amount }) {
   const step = bill.monthly && bill.total ? ` · cuota ${number} de ${bill.total}` : '';
+  const partial = bill.owed && amount < bill.amount ? ` · eran ${formatMoney(bill.amount)}` : '';
   return dueRow({
-    tone: toneOf(days),
-    title: bill.name,
-    detail: `${whenText(days)} · ${shortDay(due)}${step}`,
+    tone: bill.owed ? 'owed' : toneOf(days),
+    title: bill.owed ? `${bill.name} te debe` : bill.name,
+    detail: `${bill.owed ? whenText(days, ['Debía pagarte', 'Te paga']) : whenText(days)} · ${shortDay(due)}${step}${partial}`,
     amount,
-    action: el('button', { type: 'button', className: 'btn btn--plain', dataset: { payBill: bill.id, payDue: due }, 'aria-label': `Pagar ${bill.name}` }, 'Pagar'),
+    action: el('button', { type: 'button', className: 'btn btn--plain', dataset: { payBill: bill.id, payDue: due }, 'aria-label': `${bill.owed ? 'Cobrar a' : 'Pagar'} ${bill.name}` }, bill.owed ? 'Cobrar' : 'Pagar'),
   });
 }
 
@@ -370,8 +371,19 @@ export function renderBillKinds() {
     el('span', {}, name))));
 }
 
+/** El formulario pregunta distinto según de qué lado va la deuda. */
+export function renderBillSide(owed) {
+  setText('#bill-name-ask', owed ? '¿Quién te debe?' : '¿Qué es?');
+  $('#bill-form').elements.namedItem('name').placeholder = owed ? 'Carlos, la vecina…' : 'Luz, arriendo, cuota de la moto…';
+  setText('#bill-due-ask', owed ? '¿Cuándo te paga?' : 'Vence el');
+  $('#bill-kind-field').hidden = owed;
+}
+
 /** Las tarjetas de pagos y el aviso de la cabecera, que se ven también en Inicio. */
-export function renderBillKpis({ late, soon, next30, paidThisMonth }) {
+export function renderBillKpis({ late, soon, next30, paidThisMonth, owed }) {
+  setText('#b-owed', formatMoney(owed.total));
+  setText('#b-owed-sub', !owed.count ? 'Nadie te debe.'
+    : `${plural(owed.count, 'deuda', 'deudas')}${owed.late.count ? ` · atrasado: ${formatMoney(owed.late.total)}` : ''}`);
   setText('#b-due', formatMoney(next30.total));
   setText('#b-due-sub', next30.count
     ? `${plural(next30.count, 'pago', 'pagos')} · esta semana: ${formatMoney(soon.total)}`
@@ -390,25 +402,29 @@ export function renderBills(summary, bills, payments) {
   $('#bills-pending').replaceChildren(...(summary.pending.length
     ? summary.pending.map(billRow)
     : [el('p', { className: 'empty' }, 'No tienes nada por pagar.')]));
+  $('#bills-owed').replaceChildren(...(summary.owed.pending.length
+    ? summary.owed.pending.map(billRow)
+    : [el('p', { className: 'empty' }, 'Nadie te debe plata.')]));
 
   $('#bills-all-wrap').hidden = bills.length === 0;
   $('#bills-all').replaceChildren(...bills.map((bill) => {
-    const paid = payments.filter((p) => p.billId === bill.id).length;
+    const paid = new Set(payments.filter((p) => p.billId === bill.id).map((p) => p.due)).size;
     const rhythm = !bill.monthly ? `Una vez, ${dayLabel(bill.due)}`
       : `Cada mes, el ${Number(bill.due.slice(8))}${bill.total ? ` · ${paid} de ${bill.total} pagadas` : ''}`;
     return el('div', { className: 'due' },
-      el('span', { className: 'due__what' }, el('strong', {}, bill.name), el('small', {}, `${bill.kind} · ${rhythm}`)),
+      el('span', { className: 'due__what' }, el('strong', {}, bill.name), el('small', {}, `${bill.owed ? 'Me deben' : bill.kind} · ${rhythm}`)),
       el('input', { type: 'text', inputMode: 'numeric', className: 'money due__amount', value: groupThousands(bill.amount), dataset: { money: '', billAmount: bill.id }, 'aria-label': `Valor de ${bill.name}` }),
       el('button', { type: 'button', className: 'row-delete', dataset: { deleteBill: bill.id }, 'aria-label': `Borrar ${bill.name}` }, '✕'));
   }));
 
   const last = payments.slice(-8).reverse();
   const names = new Map(bills.map((b) => [b.id, b.name]));
+  const owed = new Set(bills.filter((b) => b.owed).map((b) => b.id));
   $('#bills-paid-wrap').hidden = last.length === 0;
   $('#bills-paid').replaceChildren(...last.map((p) => dueRow({
     tone: 'paid',
     title: names.get(p.billId),
-    detail: `Pagado el ${shortDay(p.day)}`,
+    detail: `${owed.has(p.billId) ? 'Te pagó' : 'Pagado'} el ${shortDay(p.day)}`,
     amount: p.amount,
     action: el('button', { type: 'button', className: 'btn btn--plain', dataset: { undoPayment: p.id }, 'aria-label': `Deshacer el pago de ${names.get(p.billId)}` }, 'Deshacer'),
   })));
@@ -422,17 +438,19 @@ export function renderReminders(summary, savings) {
     ...savings.filter((s) => s.late.count).map((s) => dueRow({
       tone: 'late', title: `Ahorro ${s.name}`, detail: `${plural(s.late.count, 'día', 'días')} sin marcar`, amount: s.late.total, action: goTo(s.view, s.name),
     })),
+    ...summary.owed.pending.filter((p) => p.days < 0).map(billRow),
     ...savings.filter((s) => s.next).map((s) => dueRow({
       tone: 'soon', title: `Cuota ${s.name}`, detail: s.next.days ? `${whenText(s.next.days, ['', 'Empieza'])} · ${shortDay(s.next.iso)}` : 'La de hoy', amount: s.next.amount, action: goTo(s.view, s.name),
     })),
     ...summary.pending.filter((p) => p.days >= 0 && p.days <= SOON_DAYS).map(billRow),
+    ...summary.owed.pending.filter((p) => p.days >= 0 && p.days <= SOON_DAYS).map(billRow),
   ];
   $('#reminders').replaceChildren(...(rows.length ? rows : [el('p', { className: 'empty' }, 'Estás al día: nada vencido ni por vencer esta semana.')]));
 }
 
 /** `message` en vez de los recordatorios y la lista: cargando, o que no se pudo. */
 export function renderBillsMessage(message) {
-  for (const box of ['#reminders', '#bills-pending']) $(box).replaceChildren(el('p', { className: 'empty' }, message));
+  for (const box of ['#reminders', '#bills-pending', '#bills-owed']) $(box).replaceChildren(el('p', { className: 'empty' }, message));
 }
 
 /** Las cifras de Inicio que no son de pagos, y «Cómo vas»: una línea por sección. */

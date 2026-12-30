@@ -400,14 +400,18 @@ export function addMonths(iso, n) {
 /**
  * bills: [{ id, name, kind, amount, due, monthly, total }]: `due` es el primer
  * vencimiento y `total` cuántas cuotas son (null = una sola vez, o sin fin si
- * es mensual). payments: [{ billId, due, day, amount }]: `due` dice cuál cuota pagó.
+ * es mensual). `owed` = me lo deben a mí. payments: [{ billId, due, day, amount }]:
+ * `due` dice cuál cuota pagó. Lo que debo queda saldado con su pago, así llegue por
+ * otro valor; lo que me deben puede llegar por partes y sigue pendiente lo que falte.
  *
  * Los vencimientos no se guardan: salen de la cuenta. `pending` trae todo lo
- * vencido, lo de los próximos 30 días y, si no hay, el siguiente de cada cuenta.
+ * vencido, lo de los próximos 30 días y, si no hay, el siguiente de cada cuenta;
+ * `owed.pending`, igual, lo que me deben.
  */
 export function summarizeBills(bills, payments, todayIso) {
-  const paid = new Set(payments.map((p) => `${p.billId}|${p.due}`));
-  const pending = [];
+  const paid = new Map();
+  for (const p of payments) paid.set(`${p.billId}|${p.due}`, (paid.get(`${p.billId}|${p.due}`) ?? 0) + p.amount);
+  const all = [];
   for (const bill of bills) {
     const count = bill.monthly ? bill.total ?? Infinity : 1;
     let hasNext = false;
@@ -415,20 +419,37 @@ export function summarizeBills(bills, payments, todayIso) {
       const due = addMonths(bill.due, n);
       const days = daysBetween(todayIso, due);
       if (days > HORIZON_DAYS && hasNext) break;
-      if (paid.has(`${bill.id}|${due}`)) continue;
-      pending.push({ bill, due, days, number: n + 1, amount: bill.amount });
+      const got = paid.get(`${bill.id}|${due}`);
+      if (got !== undefined && (!bill.owed || got >= bill.amount)) continue;
+      all.push({ bill, due, days, number: n + 1, amount: bill.amount - (got ?? 0) });
       if (days > 0) hasNext = true;
     }
   }
-  pending.sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount);
+  all.sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount);
+  const pending = all.filter((p) => !p.bill.owed);
+  const owed = all.filter((p) => p.bill.owed);
 
+  // Todo lo que falta por cobrar, también las cuotas lejanas. Lo que no tiene fin
+  // cuenta solo lo que ya está a la vista.
+  const left = (bill) => {
+    if (bill.monthly && !bill.total) return owed.filter((p) => p.bill === bill).reduce((acc, p) => acc + p.amount, 0);
+    let rest = 0;
+    for (let n = 0; n < (bill.monthly ? bill.total : 1); n += 1) {
+      rest += Math.max(bill.amount - (paid.get(`${bill.id}|${addMonths(bill.due, n)}`) ?? 0), 0);
+    }
+    return rest;
+  };
+  const debts = bills.filter((b) => b.owed).map(left).filter((rest) => rest > 0);
+
+  const owedIds = new Set(bills.filter((b) => b.owed).map((b) => b.id));
   const sum = (list) => ({ count: list.length, total: list.reduce((acc, i) => acc + i.amount, 0) });
   return {
     pending,
     late: sum(pending.filter((p) => p.days < 0)),
     soon: sum(pending.filter((p) => p.days >= 0 && p.days <= SOON_DAYS)),
     next30: sum(pending.filter((p) => p.days >= 0 && p.days <= HORIZON_DAYS)),
-    paidThisMonth: sum(payments.filter((p) => p.day.slice(0, 7) === todayIso.slice(0, 7))),
+    paidThisMonth: sum(payments.filter((p) => p.day.slice(0, 7) === todayIso.slice(0, 7) && !owedIds.has(p.billId))),
+    owed: { pending: owed, late: sum(owed.filter((p) => p.days < 0)), count: debts.length, total: debts.reduce((acc, rest) => acc + rest, 0) },
   };
 }
 

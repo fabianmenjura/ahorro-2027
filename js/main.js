@@ -1,9 +1,9 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, savingsReminder, shiftMonth, summarizeBills, summarizeBoxes, summarizeDays, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
+  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, formatMoney, parseMoney, parseRate, realInterest, savingsReminder, shiftMonth, summarizeBills, summarizeBoxes, summarizeDays, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
 } from './calc.js';
 import {
-  $, dayRow, renderBillKinds, renderBillKpis, renderBills, renderBillsMessage, renderBoxes, renderCumulative, renderHome, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderReminders, renderTaxi, renderWallet, renderWalletCategories, toast,
+  $, dayRow, renderBillKinds, renderBillKpis, renderBillSide, renderBills, renderBillsMessage, renderBoxes, renderCumulative, renderHome, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderReminders, renderTaxi, renderWallet, renderWalletCategories, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -14,7 +14,7 @@ const MENU_KEY = 'ahorro-2027-menu';
 const VIEWS = ['inicio', 'pagos', 'dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
 const MENU_TEXTS = {
   inicio: ['Inicio', 'Lo que hay que atender hoy'],
-  pagos: ['Pagos', 'Facturas, cuotas y lo que debes'],
+  pagos: ['Pagos', 'Lo que debes y lo que te deben'],
   dias: ['Días', 'Marcar lo que ahorras cada día'],
   taxi: ['TAXI', 'El otro ahorro del año'],
   cajitas: ['Cajitas', 'Dónde está la plata y qué rinde'],
@@ -285,6 +285,7 @@ async function onBillCreate(event) {
   const amount = parseMoney(field('amount').value);
   const name = field('name').value.trim();
   const monthly = field('repeat').value === 'monthly';
+  const owed = field('side').value === 'owed';
   const total = monthly && field('total').value.trim() ? Number(field('total').value) : null;
   if (!name) return;
   if (!amount) {
@@ -298,13 +299,14 @@ async function onBillCreate(event) {
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
-    state.bills.push(await api.addBill({ name, kind: field('kind').value, amount, due: field('due').value, monthly, total }));
+    state.bills.push(await api.addBill({ name, kind: owed ? 'Me deben' : field('kind').value, amount, due: field('due').value, monthly, total, owed }));
     form.reset();
     renderBillKinds();
+    renderBillSide(false);
     field('due').value = state.todayIso;
     $('#bill-total').hidden = true;
     renderBillsPanel();
-    toast(`Anotado: ${name}.`);
+    toast(owed ? `Anotado: ${name} te debe ${formatMoney(amount)}.` : `Anotado: ${name}.`);
   } catch (error) {
     toast(error.message, 'error');
   } finally {
@@ -319,9 +321,14 @@ function openPay(billId, due) {
   const bill = state.bills.find((b) => b.id === billId);
   paying = { bill, due };
   const { amount, day } = $('#pay-form').elements;
-  $('#pay-title').textContent = `Pagar ${bill.name}`;
-  $('#pay-sub').textContent = 'Si llegó por otro valor, cámbialo aquí.';
-  amount.value = groupThousands(bill.amount);
+  const left = billsSummary().owed.pending.find((p) => p.bill === bill && p.due === due)?.amount ?? bill.amount;
+  $('#pay-title').textContent = bill.owed ? `Cobrar a ${bill.name}` : `Pagar ${bill.name}`;
+  $('#pay-sub').textContent = bill.owed
+    ? 'Si te da solo una parte, escribe esa parte: el resto sigue pendiente.'
+    : 'Si llegó por otro valor, cámbialo aquí.';
+  $('#pay-ask').textContent = bill.owed ? '¿Cuánto te dio?' : '¿Cuánto pagaste?';
+  $('#pay-ok').textContent = bill.owed ? 'Recibido' : 'Pagado';
+  amount.value = groupThousands(left);
   day.value = state.todayIso;
   $('#pay-dialog').showModal();
 }
@@ -340,8 +347,13 @@ async function onPay(event) {
   button.disabled = true;
   let spent = null;
   try {
-    if (form.elements.wallet.checked) spent = await api.addWallet({ day, amount: -amount, category: 'Pagos', note: bill.name });
-    const payment = await api.addPayment({ billId: bill.id, due, day, amount, walletId: spent?.id ?? null });
+    if (form.elements.wallet.checked) {
+      spent = await api.addWallet({ day, amount: bill.owed ? amount : -amount, category: bill.owed ? 'Me pagaron' : 'Pagos', note: bill.name });
+    }
+    // Lo que debo se paga una vez (la base no deja dos); lo que me deben, por partes.
+    const parts = state.payments.filter((p) => p.billId === bill.id && p.due === due).map((p) => p.part ?? 0);
+    const part = bill.owed ? Math.max(-1, ...parts) + 1 : 0;
+    const payment = await api.addPayment({ billId: bill.id, due, day, amount, walletId: spent?.id ?? null, part });
     if (spent) {
       state.wallet.push(spent);
       state.wallet.sort((a, b) => a.day.localeCompare(b.day));
@@ -350,7 +362,7 @@ async function onPay(event) {
     state.payments.sort((a, b) => a.day.localeCompare(b.day));
     $('#pay-dialog').close();
     renderAll();
-    toast(`Pagado: ${bill.name}.`);
+    toast(bill.owed ? `${bill.name} te pagó ${formatMoney(amount)}.` : `Pagado: ${bill.name}.`);
   } catch (error) {
     // El pago no quedó: que tampoco quede el gasto suelto.
     if (spent) await api.deleteWallet(spent.id).catch(() => {});
@@ -387,7 +399,7 @@ async function removeBill(id) {
 
 async function undoPay(id) {
   const payment = state.payments.find((p) => p.id === id);
-  if (!window.confirm('¿Deshacer este pago? Vuelve a quedar por pagar y sale de Gastos.')) return;
+  if (!window.confirm('¿Deshacer este pago? Vuelve a quedar pendiente y sale de Gastos.')) return;
   try {
     await api.deletePayment(id);
     state.payments = state.payments.filter((p) => p.id !== id);
@@ -395,7 +407,7 @@ async function undoPay(id) {
       await api.deleteWallet(payment.walletId);
       state.wallet = state.wallet.filter((w) => w.id !== payment.walletId);
     }
-    toast('Listo: vuelve a quedar por pagar.');
+    toast('Listo: vuelve a quedar pendiente.');
   } catch (error) {
     toast(error.message, 'error');
   }
@@ -714,14 +726,17 @@ function quickEntry(what) {
     scrollToToday();
     return;
   }
-  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas', pago: 'pagos' }[what]);
+  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas', pago: 'pagos', deben: 'pagos' }[what]);
   let field;
   if (what === 'gaste' || what === 'entro') {
     const { kind, amount } = $('#wallet-form').elements;
     kind.value = what === 'gaste' ? 'out' : 'in';
     renderWalletCategories(kind.value);
     field = amount;
-  } else if (what === 'pago') {
+  } else if (what === 'pago' || what === 'deben') {
+    const { side } = $('#bill-form').elements;
+    side.value = what === 'pago' ? 'mine' : 'owed';
+    renderBillSide(what === 'deben');
     field = $('#bill-form').elements.namedItem('name');
   } else if (what === 'perla') {
     field = $('#income-form').elements.amount;
@@ -757,6 +772,7 @@ function bindEvents() {
   renderBillKinds();
   $('#bill-form').addEventListener('submit', onBillCreate);
   $('#bill-form').elements.due.value = state.todayIso;
+  $('#bill-side').addEventListener('change', (e) => renderBillSide(e.target.value === 'owed'));
   $('#bill-repeat').addEventListener('change', (e) => { $('#bill-total').hidden = e.target.value !== 'monthly'; });
   for (const box of ['#reminders', '#pagos']) $(box).addEventListener('click', onBillsClick);
   $('#bills-all').addEventListener('change', onBillAmount);
@@ -896,6 +912,9 @@ async function enter(user) {
     showLoadError(error.message);
     return;
   }
+  // La página abre siempre en Inicio, venga de donde venga el enlace. La URL sirve
+  // de ahí en adelante, para «atrás» y «adelante».
+  window.history.replaceState(null, '', params.has('demo') ? '?demo' : window.location.pathname);
   readUrl();
   show('planner');
   renderAll();
