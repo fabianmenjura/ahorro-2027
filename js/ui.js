@@ -1,7 +1,7 @@
 // Lo que se pinta. Recibe datos ya calculados y devuelve o llena elementos.
 // Nunca usa innerHTML con lo que escribe la persona: todo va por textContent.
 import {
-  EARN_CATEGORIES, MONTH_NAMES, SPEND_CATEGORIES, WEEKDAY_NAMES, entryOf, formatMoney, summarizeMonth, summarizeQuarter,
+  BILL_KINDS, EARN_CATEGORIES, MONTH_NAMES, SOON_DAYS, SPEND_CATEGORIES, WEEKDAY_NAMES, entryOf, formatMoney, groupThousands, summarizeMonth, summarizeQuarter,
 } from './calc.js';
 
 const rateText = (rate) => rate.toLocaleString('es-CO', { maximumFractionDigits: 3 });
@@ -328,4 +328,133 @@ export function renderWallet(summary, monthIso, todayIso) {
 /** Las cifras del menú: `{ dias: 28000, taxi: 0, … }`, una por sección. */
 export function renderMenuFigures(figures) {
   for (const [view, value] of Object.entries(figures)) setText(`[data-figure="${view}"]`, value < 0 ? `− ${formatMoney(-value)}` : formatMoney(value));
+}
+
+// ── Pagos e Inicio ──
+
+const signedMoney = (n) => (n < 0 ? `− ${formatMoney(-n)}` : formatMoney(n));
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** «Venció hace 3 días», «Vence hoy», «Vence mañana», «Vence en 5 días». */
+function whenText(days, verb = ['Venció', 'Vence']) {
+  if (days < 0) return days === -1 ? `${verb[0]} ayer` : `${verb[0]} hace ${-days} días`;
+  if (days === 0) return `${verb[1]} hoy`;
+  return days === 1 ? `${verb[1]} mañana` : `${verb[1]} en ${days} días`;
+}
+
+/** «Vie 1 ene»: en los avisos el año sobra, y en el celular no cabe. */
+const shortDay = (iso) => dayLabel(iso).slice(0, -5);
+const toneOf = (days) => (days < 0 ? 'late' : days <= SOON_DAYS ? 'soon' : 'later');
+
+function dueRow({ tone, title, detail, amount, action }) {
+  return el('div', { className: 'due', dataset: { tone } },
+    el('span', { className: 'due__what' }, el('strong', {}, title), el('small', {}, detail)),
+    el('span', { className: 'due__money' }, formatMoney(amount)),
+    action);
+}
+
+function billRow({ bill, due, days, number, amount }) {
+  const step = bill.monthly && bill.total ? ` · cuota ${number} de ${bill.total}` : '';
+  return dueRow({
+    tone: toneOf(days),
+    title: bill.name,
+    detail: `${whenText(days)} · ${shortDay(due)}${step}`,
+    amount,
+    action: el('button', { type: 'button', className: 'btn btn--plain', dataset: { payBill: bill.id, payDue: due }, 'aria-label': `Pagar ${bill.name}` }, 'Pagar'),
+  });
+}
+
+export function renderBillKinds() {
+  $('#bill-kinds').replaceChildren(...BILL_KINDS.map((name, i) => el('label', { className: 'pick' },
+    el('input', { type: 'radio', name: 'kind', value: name, checked: i === 0 }),
+    el('span', {}, name))));
+}
+
+/** Las tarjetas de pagos y el aviso de la cabecera, que se ven también en Inicio. */
+export function renderBillKpis({ late, soon, next30, paidThisMonth }) {
+  setText('#b-due', formatMoney(next30.total));
+  setText('#b-due-sub', next30.count
+    ? `${plural(next30.count, 'pago', 'pagos')} · esta semana: ${formatMoney(soon.total)}`
+    : 'Nada por vencer.');
+  setText('#b-late', formatMoney(late.total));
+  setText('#b-late-sub', late.count ? `${plural(late.count, 'pago atrasado', 'pagos atrasados')}` : 'Estás al día.');
+  $('#b-late').dataset.tone = late.count ? 'bad' : '';
+  setText('#b-paid', formatMoney(paidThisMonth.total));
+  setText('#b-paid-sub', plural(paidThisMonth.count, 'pago', 'pagos'));
+  setText('#top-alert-count', late.count + soon.count);
+  $('#top-alert').hidden = late.count + soon.count === 0;
+  $('#top-alert').dataset.tone = late.count ? 'late' : 'soon';
+}
+
+export function renderBills(summary, bills, payments) {
+  $('#bills-pending').replaceChildren(...(summary.pending.length
+    ? summary.pending.map(billRow)
+    : [el('p', { className: 'empty' }, 'No tienes nada por pagar.')]));
+
+  $('#bills-all-wrap').hidden = bills.length === 0;
+  $('#bills-all').replaceChildren(...bills.map((bill) => {
+    const paid = payments.filter((p) => p.billId === bill.id).length;
+    const rhythm = !bill.monthly ? `Una vez, ${dayLabel(bill.due)}`
+      : `Cada mes, el ${Number(bill.due.slice(8))}${bill.total ? ` · ${paid} de ${bill.total} pagadas` : ''}`;
+    return el('div', { className: 'due' },
+      el('span', { className: 'due__what' }, el('strong', {}, bill.name), el('small', {}, `${bill.kind} · ${rhythm}`)),
+      el('input', { type: 'text', inputMode: 'numeric', className: 'money due__amount', value: groupThousands(bill.amount), dataset: { money: '', billAmount: bill.id }, 'aria-label': `Valor de ${bill.name}` }),
+      el('button', { type: 'button', className: 'row-delete', dataset: { deleteBill: bill.id }, 'aria-label': `Borrar ${bill.name}` }, '✕'));
+  }));
+
+  const last = payments.slice(-8).reverse();
+  const names = new Map(bills.map((b) => [b.id, b.name]));
+  $('#bills-paid-wrap').hidden = last.length === 0;
+  $('#bills-paid').replaceChildren(...last.map((p) => dueRow({
+    tone: 'paid',
+    title: names.get(p.billId),
+    detail: `Pagado el ${shortDay(p.day)}`,
+    amount: p.amount,
+    action: el('button', { type: 'button', className: 'btn btn--plain', dataset: { undoPayment: p.id }, 'aria-label': `Deshacer el pago de ${names.get(p.billId)}` }, 'Deshacer'),
+  })));
+}
+
+/** Los avisos de Inicio: pagos vencidos y de esta semana, y las cuotas de los dos ahorros. */
+export function renderReminders(summary, savings) {
+  const goTo = (view, name) => el('button', { type: 'button', className: 'btn btn--plain', dataset: { go: view }, 'aria-label': `Abrir ${name}` }, 'Abrir');
+  const rows = [
+    ...summary.pending.filter((p) => p.days < 0).map(billRow),
+    ...savings.filter((s) => s.late.count).map((s) => dueRow({
+      tone: 'late', title: `Ahorro ${s.name}`, detail: `${plural(s.late.count, 'día', 'días')} sin marcar`, amount: s.late.total, action: goTo(s.view, s.name),
+    })),
+    ...savings.filter((s) => s.next).map((s) => dueRow({
+      tone: 'soon', title: `Cuota ${s.name}`, detail: s.next.days ? `${whenText(s.next.days, ['', 'Empieza'])} · ${shortDay(s.next.iso)}` : 'La de hoy', amount: s.next.amount, action: goTo(s.view, s.name),
+    })),
+    ...summary.pending.filter((p) => p.days >= 0 && p.days <= SOON_DAYS).map(billRow),
+  ];
+  $('#reminders').replaceChildren(...(rows.length ? rows : [el('p', { className: 'empty' }, 'Estás al día: nada vencido ni por vencer esta semana.')]));
+}
+
+/** `message` en vez de los recordatorios y la lista: cargando, o que no se pudo. */
+export function renderBillsMessage(message) {
+  for (const box of ['#reminders', '#bills-pending']) $(box).replaceChildren(el('p', { className: 'empty' }, message));
+}
+
+/** Las cifras de Inicio que no son de pagos, y «Cómo vas»: una línea por sección. */
+export function renderHome({ month, dias, taxi, boxes, perla }) {
+  setText('#h-left', signedMoney(month.net));
+  $('#h-left').dataset.tone = month.net < 0 ? 'bad' : '';
+  setText('#h-in', formatMoney(month.in));
+  setText('#h-out', formatMoney(month.out));
+  setText('#h-saved', formatMoney(dias.saved + taxi.saved));
+  setText('#h-saved-sub', `Días ${formatMoney(dias.saved)} · TAXI ${formatMoney(taxi.saved)}`);
+
+  const pace = (s) => (s.variance < 0 ? `vas ${formatMoney(-s.variance)} por debajo del plan`
+    : s.variance > 0 ? `vas ${formatMoney(s.variance)} por encima del plan` : 'vas al día con el plan');
+  const goal = (view, name, value, detail, progress) => el('a', { href: `?vista=${view}`, className: 'goal', dataset: { go: view } },
+    el('span', { className: 'goal__name' }, name),
+    el('span', { className: 'goal__value' }, value),
+    progress === undefined ? null : el('span', { className: 'bar', 'aria-hidden': 'true' }, el('span', { style: `width:${progress * 100}%` })),
+    el('small', {}, detail));
+  $('#goals').replaceChildren(
+    goal('dias', 'Días', `${percent(dias.progress)}`, `${formatMoney(dias.saved)} de ${formatMoney(dias.goal)} · ${pace(dias)}`, dias.progress),
+    goal('taxi', 'TAXI', `${percent(taxi.progress)}`, `${formatMoney(taxi.saved)} de ${formatMoney(taxi.goal)} · ${pace(taxi)}`, taxi.progress),
+    goal('cajitas', 'Cajitas', formatMoney(boxes.balance), `Te han dado ${formatMoney(boxes.earned)} de intereses`),
+    goal('perla', 'La Perla', signedMoney(perla.net), 'Neto de este mes'),
+  );
 }

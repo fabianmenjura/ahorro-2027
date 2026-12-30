@@ -1,17 +1,20 @@
 // Arranque y eventos: une los datos (api), los cálculos (calc) y la pantalla (ui).
 import {
-  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, shiftMonth, summarizeBoxes, summarizeDays, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
+  MONTH_NAMES, TAXI_GOAL, YEAR, buildTaxiYear, buildYear, entryOf, parseMoney, parseRate, realInterest, savingsReminder, shiftMonth, summarizeBills, summarizeBoxes, summarizeDays, summarizeIncome, summarizeWallet, summarizeYear, groupThousands,
 } from './calc.js';
 import {
-  $, dayRow, renderBoxes, renderCumulative, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderTaxi, renderWallet, renderWalletCategories, toast,
+  $, dayRow, renderBillKinds, renderBillKpis, renderBills, renderBillsMessage, renderBoxes, renderCumulative, renderHome, renderIncome, renderKpis, renderMenuFigures, renderMonthHead, renderMonthTabs, renderQuarters, renderReminders, renderTaxi, renderWallet, renderWalletCategories, toast,
 } from './ui.js';
 
 const params = new URLSearchParams(window.location.search);
 const api = params.has('demo') ? await import('./api-demo.js') : await import('./api.js');
 
 const RATE_KEY = 'ahorro-2027-rate';
-const VIEWS = ['dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
+const MENU_KEY = 'ahorro-2027-menu';
+const VIEWS = ['inicio', 'pagos', 'dias', 'cajitas', 'perla', 'taxi', 'gastos', 'resumen'];
 const MENU_TEXTS = {
+  inicio: ['Inicio', 'Lo que hay que atender hoy'],
+  pagos: ['Pagos', 'Facturas, cuotas y lo que debes'],
   dias: ['Días', 'Marcar lo que ahorras cada día'],
   taxi: ['TAXI', 'El otro ahorro del año'],
   cajitas: ['Cajitas', 'Dónde está la plata y qué rinde'],
@@ -35,13 +38,16 @@ const state = {
   },
   todayIso: localIso(new Date()),
   month: 0,
-  view: 'dias',
+  view: 'inicio',
   filter: 'all',
   rate: Number(localStorage.getItem(RATE_KEY) ?? 9),
   boxes: [],
   movements: [],
   incomes: [],
   wallet: [],
+  bills: [],
+  payments: [],
+  billsMessage: 'Cargando…', // null cuando ya se leyeron
   walletMonth: `${localIso(new Date()).slice(0, 7)}-01`,
 };
 
@@ -56,6 +62,8 @@ function localIso(date) {
 }
 
 function show(id) {
+  $('#menu-open').hidden = id !== 'planner';
+  if (id !== 'planner') $('#top-sub').textContent = 'Meta $40.000.000 COP';
   for (const section of ['loading', 'setup', 'login', 'planner']) $(`#${section}`).hidden = section !== id;
 }
 
@@ -71,13 +79,13 @@ function readUrl() {
   state.view = VIEWS.includes(view) ? view
     : view === 'trimestres' ? 'resumen'
       : p.get('cajitas') === '1' ? 'cajitas'
-        : p.get('perla') === '1' ? 'perla' : 'dias';
+        : p.get('perla') === '1' ? 'perla'
+          : p.has('mes') ? 'dias' : 'inicio';
   state.filter = p.get('filtro') in FILTERS ? p.get('filtro') : 'all';
 }
 
 function writeUrl() {
-  const p = new URLSearchParams({ mes: String(state.month + 1) });
-  if (state.view !== 'dias') p.set('vista', state.view);
+  const p = new URLSearchParams({ vista: state.view, mes: String(state.month + 1) });
   if (state.filter !== 'all') p.set('filtro', state.filter);
   const demo = params.has('demo') ? 'demo&' : '';
   window.history.pushState(null, '', `?${demo}${p}`);
@@ -96,6 +104,7 @@ function renderSummary() {
   renderMonthHead(days, entries, state.month);
   renderCumulative(days, entries);
   if (state.view === 'resumen') renderQuarters(dias.days, dias.entries);
+  if (state.view === 'inicio') renderHomePanel();
   renderMenu();
 }
 
@@ -127,6 +136,7 @@ function renderAll() {
   if (state.view === 'cajitas') renderBoxesPanel();
   renderIncomePanel();
   if (state.view === 'gastos') renderWalletPanel();
+  renderBillsPanel();
   renderTable();
   renderSummary();
   // El mes activo, a la vista en la tira de meses (en el celular no caben todos).
@@ -235,6 +245,180 @@ async function onWalletClick(event) {
   } catch (error) {
     toast(error.message, 'error');
   }
+}
+
+// ── Pagos ──
+
+function billsSummary() {
+  return summarizeBills(state.bills, state.payments, state.todayIso);
+}
+
+function renderBillsPanel() {
+  const summary = billsSummary();
+  renderBillKpis(summary);
+  if (state.view === 'pagos') renderBills(summary, state.bills, state.payments);
+  if (state.view === 'inicio') {
+    renderReminders(summary, ['dias', 'taxi'].map((view) => {
+      const { days, entries } = state.plans[view];
+      return { view, name: MENU_TEXTS[view][0], ...savingsReminder(days, entries, state.todayIso) };
+    }));
+  }
+  if (state.billsMessage) renderBillsMessage(state.billsMessage);
+  renderMenu();
+}
+
+function renderHomePanel() {
+  const { dias, taxi } = state.plans;
+  renderHome({
+    month: summarizeWallet(state.wallet, state.todayIso, `${state.todayIso.slice(0, 7)}-01`).month,
+    dias: summarizeYear(dias.days, dias.entries, state.todayIso),
+    taxi: summarizeYear(taxi.days, taxi.entries, state.todayIso, TAXI_GOAL),
+    boxes: summarizeBoxes(state.boxes, state.movements, state.todayIso).total,
+    perla: summarizeIncome(state.incomes, state.todayIso).thisMonth,
+  });
+}
+
+async function onBillCreate(event) {
+  event.preventDefault();
+  const form = event.target;
+  const field = (name) => form.elements.namedItem(name);
+  const amount = parseMoney(field('amount').value);
+  const name = field('name').value.trim();
+  const monthly = field('repeat').value === 'monthly';
+  const total = monthly && field('total').value.trim() ? Number(field('total').value) : null;
+  if (!name) return;
+  if (!amount) {
+    toast('Escribe el valor, por ejemplo 120.000', 'error');
+    return;
+  }
+  if (total !== null && !(Number.isInteger(total) && total >= 1 && total <= 600)) {
+    toast('Las cuotas van en número, por ejemplo 12.', 'error');
+    return;
+  }
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    state.bills.push(await api.addBill({ name, kind: field('kind').value, amount, due: field('due').value, monthly, total }));
+    form.reset();
+    renderBillKinds();
+    field('due').value = state.todayIso;
+    $('#bill-total').hidden = true;
+    renderBillsPanel();
+    toast(`Anotado: ${name}.`);
+  } catch (error) {
+    toast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+/** El pago que se está confirmando: { bill, due }. */
+let paying = null;
+
+function openPay(billId, due) {
+  const bill = state.bills.find((b) => b.id === billId);
+  paying = { bill, due };
+  const { amount, day } = $('#pay-form').elements;
+  $('#pay-title').textContent = `Pagar ${bill.name}`;
+  $('#pay-sub').textContent = 'Si llegó por otro valor, cámbialo aquí.';
+  amount.value = groupThousands(bill.amount);
+  day.value = state.todayIso;
+  $('#pay-dialog').showModal();
+}
+
+async function onPay(event) {
+  event.preventDefault();
+  const form = event.target;
+  const amount = parseMoney(form.elements.amount.value);
+  if (!amount) {
+    toast('Escribe cuánto pagaste.', 'error');
+    return;
+  }
+  const { bill, due } = paying;
+  const day = form.elements.day.value;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  let spent = null;
+  try {
+    if (form.elements.wallet.checked) spent = await api.addWallet({ day, amount: -amount, category: 'Pagos', note: bill.name });
+    const payment = await api.addPayment({ billId: bill.id, due, day, amount, walletId: spent?.id ?? null });
+    if (spent) {
+      state.wallet.push(spent);
+      state.wallet.sort((a, b) => a.day.localeCompare(b.day));
+    }
+    state.payments.push(payment);
+    state.payments.sort((a, b) => a.day.localeCompare(b.day));
+    $('#pay-dialog').close();
+    renderAll();
+    toast(`Pagado: ${bill.name}.`);
+  } catch (error) {
+    // El pago no quedó: que tampoco quede el gasto suelto.
+    if (spent) await api.deleteWallet(spent.id).catch(() => {});
+    $('#pay-dialog').close(); // el aviso queda debajo del diálogo
+    toast(error.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function onBillsClick(event) {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const { payBill, payDue, go, deleteBill, undoPayment } = button.dataset;
+  if (payBill) openPay(payBill, payDue);
+  else if (go) goTo(go);
+  else if (deleteBill) await removeBill(deleteBill);
+  else if (undoPayment) await undoPay(undoPayment);
+}
+
+async function removeBill(id) {
+  const bill = state.bills.find((b) => b.id === id);
+  if (!window.confirm(`¿Borrar «${bill.name}» y sus pagos anotados? Lo que ya esté en Gastos se queda.`)) return;
+  try {
+    await api.deleteBill(id);
+    state.bills = state.bills.filter((b) => b.id !== id);
+    state.payments = state.payments.filter((p) => p.billId !== id);
+    renderBillsPanel();
+    toast('Borrado.');
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+}
+
+async function undoPay(id) {
+  const payment = state.payments.find((p) => p.id === id);
+  if (!window.confirm('¿Deshacer este pago? Vuelve a quedar por pagar y sale de Gastos.')) return;
+  try {
+    await api.deletePayment(id);
+    state.payments = state.payments.filter((p) => p.id !== id);
+    if (payment.walletId) {
+      await api.deleteWallet(payment.walletId);
+      state.wallet = state.wallet.filter((w) => w.id !== payment.walletId);
+    }
+    toast('Listo: vuelve a quedar por pagar.');
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+  renderAll();
+}
+
+async function onBillAmount(event) {
+  const input = event.target.closest('[data-bill-amount]');
+  if (!input) return;
+  const bill = state.bills.find((b) => b.id === input.dataset.billAmount);
+  const amount = parseMoney(input.value);
+  if (!amount || amount === bill.amount) {
+    input.value = groupThousands(bill.amount);
+    return;
+  }
+  try {
+    await api.updateBill(bill.id, { amount });
+    bill.amount = amount;
+    toast(`${bill.name}: valor cambiado.`);
+  } catch (error) {
+    toast(error.message, 'error');
+  }
+  renderBillsPanel();
 }
 
 function renderBoxesPanel() {
@@ -462,6 +646,7 @@ function renderMenu() {
   const [title, sub] = MENU_TEXTS[state.view];
   $('#menu-title').textContent = title;
   $('#menu-sub').textContent = sub;
+  $('#top-sub').textContent = title;
   const today = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' })
     .replace(',', '').replace(' de ', ' '); // «miércoles 30 dic»: cabe en un renglón
   $('#menu-today').textContent = today[0].toUpperCase() + today.slice(1);
@@ -471,19 +656,38 @@ function renderMenu() {
     cajitas: summarizeBoxes(state.boxes, state.movements, state.todayIso).total.balance,
     perla: summarizeIncome(state.incomes, state.todayIso).total.net,
     gastos: summarizeWallet(state.wallet, state.todayIso, month).month.net,
+    pagos: billsSummary().late.total + billsSummary().next30.total,
   });
 }
 
+const isNarrow = window.matchMedia('(max-width: 999px)');
+
+/** En pantallas angostas: abre o cierra el menú encima de la página. */
 function setMenu(open) {
-  const button = $('#menu-open');
-  if ((button.getAttribute('aria-expanded') === 'true') === open) return;
+  if (document.body.classList.contains('menu-is-open') === open) return;
   document.body.classList.toggle('menu-is-open', open);
-  button.setAttribute('aria-expanded', String(open));
   // Con el menú abierto, lo de atrás no recibe ni toques ni el teclado.
   for (const node of [$('.top'), ...$('#planner').children]) {
     if (node.id !== 'menu' && node.id !== 'menu-shade') node.inert = open;
   }
-  (open ? $('#menu [aria-current="page"]') : button).focus({ preventScroll: true });
+  syncMenuButton();
+  (open ? $('#menu [aria-current="page"]') : $('#menu-open')).focus({ preventScroll: true });
+}
+
+function syncMenuButton() {
+  const { classList } = document.body;
+  $('#menu-open').setAttribute('aria-expanded', String(isNarrow.matches ? classList.contains('menu-is-open') : !classList.contains('menu-is-folded')));
+}
+
+/** El botón de la cabecera. En el computador pliega el menú y se acuerda de cómo quedó. */
+function toggleMenu() {
+  if (isNarrow.matches) {
+    setMenu(true);
+    return;
+  }
+  const folded = document.body.classList.toggle('menu-is-folded');
+  localStorage.setItem(MENU_KEY, folded ? 'folded' : 'open');
+  syncMenuButton();
 }
 
 function goTo(view) {
@@ -510,13 +714,15 @@ function quickEntry(what) {
     scrollToToday();
     return;
   }
-  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas' }[what]);
+  goTo({ gaste: 'gastos', entro: 'gastos', perla: 'perla', cajita: 'cajitas', pago: 'pagos' }[what]);
   let field;
   if (what === 'gaste' || what === 'entro') {
     const { kind, amount } = $('#wallet-form').elements;
     kind.value = what === 'gaste' ? 'out' : 'in';
     renderWalletCategories(kind.value);
     field = amount;
+  } else if (what === 'pago') {
+    field = $('#bill-form').elements.namedItem('name');
   } else if (what === 'perla') {
     field = $('#income-form').elements.amount;
   } else {
@@ -548,6 +754,20 @@ function bindEvents() {
       renderWalletPanel();
     });
   }
+  renderBillKinds();
+  $('#bill-form').addEventListener('submit', onBillCreate);
+  $('#bill-form').elements.due.value = state.todayIso;
+  $('#bill-repeat').addEventListener('change', (e) => { $('#bill-total').hidden = e.target.value !== 'monthly'; });
+  for (const box of ['#reminders', '#pagos']) $(box).addEventListener('click', onBillsClick);
+  $('#bills-all').addEventListener('change', onBillAmount);
+  $('#goals').addEventListener('click', (e) => {
+    const link = e.target.closest('[data-go]');
+    if (!link) return;
+    e.preventDefault();
+    goTo(link.dataset.go);
+  });
+  $('#pay-form').addEventListener('submit', onPay);
+  $('#pay-cancel').addEventListener('click', () => $('#pay-dialog').close());
   $('#box-form').addEventListener('submit', onBoxCreate);
   $('#move-form').addEventListener('submit', onMoveCreate);
   $('#move-form').day.value = state.todayIso;
@@ -566,11 +786,13 @@ function bindEvents() {
   for (const button of document.querySelectorAll('[data-quick]')) {
     button.addEventListener('click', () => quickEntry(button.dataset.quick));
   }
-  $('#menu-open').addEventListener('click', () => setMenu(true));
+  document.body.classList.toggle('menu-is-folded', localStorage.getItem(MENU_KEY) === 'folded');
+  syncMenuButton();
+  $('#menu-open').addEventListener('click', toggleMenu);
   $('#menu-close').addEventListener('click', () => setMenu(false));
   $('#menu-shade').addEventListener('click', () => setMenu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-  window.matchMedia('(max-width: 999px)').addEventListener('change', () => setMenu(false));
+  isNarrow.addEventListener('change', () => { setMenu(false); syncMenuButton(); });
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.addEventListener('click', (e) => {
       e.preventDefault();
@@ -657,12 +879,10 @@ async function enter(user) {
   if (enteredAs !== undefined && enteredAs === id) return;
   enteredAs = id;
   state.user = user;
-  $('#user-bar').hidden = !user;
   if (!user) {
     show('login');
     return;
   }
-  $('#user-email').textContent = user.email;
   $('#loading').textContent = 'Cargando…';
   show('loading');
   try {
@@ -680,6 +900,7 @@ async function enter(user) {
   show('planner');
   renderAll();
   scrollToToday();
+  loadBills();
   // Las cajitas cargan aparte: si fallan, la planilla igual queda abierta.
   try {
     const [{ boxes, movements }, incomes, wallet] = await withTimeout(
@@ -691,9 +912,22 @@ async function enter(user) {
     if (state.view === 'gastos') renderWalletPanel();
     if (state.view === 'cajitas') renderBoxesPanel();
     renderIncomePanel();
+    if (state.view === 'inicio') renderHomePanel();
   } catch (error) {
     toast(error.message, 'error');
   }
+}
+
+async function loadBills() {
+  try {
+    const { bills, payments } = await withTimeout(api.loadBills(), LOAD_TIMEOUT_MS, 'Tus pagos no cargaron a tiempo.');
+    state.bills = bills;
+    state.payments = payments;
+    state.billsMessage = null;
+  } catch (error) {
+    state.billsMessage = `${error.message} Recarga la página para intentarlo otra vez.`;
+  }
+  renderBillsPanel();
 }
 
 async function boot() {

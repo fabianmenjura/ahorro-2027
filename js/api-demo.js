@@ -140,3 +140,52 @@ export async function addWallet(item) {
 export async function deleteWallet(id) {
   localStorage.setItem(WALLET_KEY, JSON.stringify((await loadWallet()).filter((i) => i.id !== id)));
 }
+
+// ── Pagos (en este navegador) ──
+
+const BILLS_KEY = 'ahorro-2027-demo-pagos';
+
+function readBills() {
+  try {
+    return JSON.parse(localStorage.getItem(BILLS_KEY)) ?? { bills: [], payments: [] };
+  } catch {
+    return { bills: [], payments: [] };
+  }
+}
+
+function changeBills(change) {
+  const data = readBills();
+  change(data);
+  localStorage.setItem(BILLS_KEY, JSON.stringify(data));
+}
+
+export async function loadBills() {
+  return readBills();
+}
+
+export async function addBill(bill) {
+  const saved = { id: crypto.randomUUID(), ...bill };
+  changeBills((data) => data.bills.push(saved));
+  return saved;
+}
+
+export async function updateBill(id, { amount }) {
+  changeBills((data) => { data.bills.find((b) => b.id === id).amount = amount; });
+}
+
+export async function deleteBill(id) {
+  changeBills((data) => {
+    data.bills = data.bills.filter((b) => b.id !== id);
+    data.payments = data.payments.filter((p) => p.billId !== id);
+  });
+}
+
+export async function addPayment(payment) {
+  const saved = { id: crypto.randomUUID(), ...payment };
+  changeBills((data) => data.payments.push(saved));
+  return saved;
+}
+
+export async function deletePayment(id) {
+  changeBills((data) => { data.payments = data.payments.filter((p) => p.id !== id); });
+}

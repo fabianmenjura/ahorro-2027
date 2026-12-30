@@ -36,13 +36,12 @@
 <body>
   <header class="top">
     <div class="top__inner">
-      <div>
+      <button type="button" class="top__menu" id="menu-open" aria-expanded="false" aria-controls="menu" aria-label="Menú" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="top__titles">
         <h1 class="top__title">Ahorro 2027</h1>
-        <p class="top__sub">Meta $40.000.000 COP<span class="top__long"> · 365 días, del vie 1 ene al vie 31 dic</span></p>
+        <p class="top__sub" id="top-sub">Meta $40.000.000 COP</p>
       </div>
-      <div class="top__actions" id="user-bar" hidden>
-        <span class="top__user" id="user-email"></span>
-      </div>
+      <a href="?vista=pagos" class="top__alert" id="top-alert" data-view="pagos" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10 20.500h4"/></svg><span id="top-alert-count"></span><span class="sr-only">pagos vencidos o por vencer esta semana</span></a>
     </div>
   </header>
 
@@ -80,10 +79,9 @@
 
     <!-- La planilla -->
     <section id="planner" hidden>
-      <!-- El menú al costado. En el computador queda siempre a la vista; en pantallas
-           angostas se abre con el botón de abajo (al alcance del pulgar).
+      <!-- El menú al costado: se abre y se cierra con el botón de la cabecera. En el
+           computador, cerrado deja a la vista la tira de anotar rápido.
            A la izquierda, lo que se anota a diario; a la derecha, las secciones. -->
-      <button type="button" class="menu-open" id="menu-open" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menú</span></button>
       <div class="menu-shade" id="menu-shade"></div>
       <nav class="menu" id="menu" aria-label="Secciones">
         <div class="menu__rail" role="group" aria-label="Anotar rápido">
@@ -92,6 +90,7 @@
           <button type="button" class="menu__quick" data-quick="taxi" title="Marcar hoy en el TAXI"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span></button>
           <button type="button" class="menu__quick" data-quick="gaste" title="Anotar un gasto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></svg><span>Gasté</span></button>
           <button type="button" class="menu__quick" data-quick="entro" title="Anotar plata que me entró"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8M12 8v8"/></svg><span>Entró</span></button>
+          <button type="button" class="menu__quick" data-quick="pago" title="Anotar algo por pagar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.5-1.8 1.5-1.8-1.5-1.8 1.5L8.400 19 6 20.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg><span>Pago</span></button>
           <button type="button" class="menu__quick" data-quick="perla" title="Anotar un movimiento de La Perla"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/></svg><span>Perla</span></button>
           <button type="button" class="menu__quick" data-quick="cajita" title="Anotar en una cajita"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M7 8V6.5A2.5 2.5 0 0 1 9.5 4h5A2.5 2.5 0 0 1 17 6.5V8"/><path d="M3.5 13h17"/><circle cx="12" cy="13" r="1.4"/></svg><span>Cajita</span></button>
         </div>
@@ -103,6 +102,9 @@
           </div>
           <p class="menu__title" id="menu-title"></p>
           <p class="menu__sub" id="menu-sub"></p>
+          <h2 class="menu__group">Hoy</h2>
+          <a href="?vista=inicio" class="menu__link" data-view="inicio"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11.5 12 4.5l8 7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></svg><span>Inicio</span></a>
+          <a href="?vista=pagos" class="menu__link" data-view="pagos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.5h12v17l-2.4-1.5-1.8 1.5-1.8-1.5-1.8 1.5L8.400 19 6 20.500z"/><path d="M9 8.500h6M9 12.500h6"/></svg><span>Pagos</span><small class="menu__figure" data-figure="pagos"></small></a>
           <h2 class="menu__group">Mis ahorros</h2>
           <a href="?vista=dias" class="menu__link" data-view="dias"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg><span>Días</span><small class="menu__figure" data-figure="dias"></small></a>
           <a href="?vista=taxi" class="menu__link" data-view="taxi"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17v-4l2-5h12l2 5v4z"/><path d="M4.5 13h15M9.5 8V5h5v3"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg><span>TAXI</span><small class="menu__figure" data-figure="taxi"></small></a>
@@ -116,6 +118,36 @@
       </nav>
 
       <div class="kpis">
+        <article class="card" data-show="inicio pagos">
+          <h2 class="card__label">Por pagar en 30 días</h2>
+          <p class="card__value" id="b-due">$0</p>
+          <p class="card__sub" id="b-due-sub"></p>
+        </article>
+
+        <article class="card" data-show="inicio pagos">
+          <h2 class="card__label">Vencido</h2>
+          <p class="card__value" id="b-late">$0</p>
+          <p class="card__sub" id="b-late-sub"></p>
+        </article>
+
+        <article class="card" data-show="pagos">
+          <h2 class="card__label">Pagado este mes</h2>
+          <p class="card__value" id="b-paid">$0</p>
+          <p class="card__sub" id="b-paid-sub"></p>
+        </article>
+
+        <article class="card" data-show="inicio">
+          <h2 class="card__label">Te queda este mes</h2>
+          <p class="card__value" id="h-left">$0</p>
+          <p class="card__sub">Entró <strong id="h-in">$0</strong> · gastaste <strong id="h-out">$0</strong></p>
+        </article>
+
+        <article class="card" data-show="inicio">
+          <h2 class="card__label">Ahorrado en total</h2>
+          <p class="card__value" id="h-saved">$0</p>
+          <p class="card__sub" id="h-saved-sub">Días y TAXI</p>
+        </article>
+
         <article class="card card--hero" data-show="dias resumen">
           <h2 class="card__label">Ahorrado</h2>
           <p class="card__value" id="k-saved">$0</p>
@@ -164,6 +196,72 @@
           <p class="card__sub">Hoy: gastaste <strong id="w-today-out">$0</strong> · te entró <strong id="w-today-in">$0</strong></p>
         </article>
       </div>
+
+      <!-- Inicio: lo que hay que atender hoy y cómo va cada cosa -->
+      <div class="home" data-view-panel="inicio" hidden>
+        <section aria-labelledby="reminders-title">
+          <h2 class="section-title" id="reminders-title">Recordatorios</h2>
+          <div class="dues" id="reminders"></div>
+          <p class="hint home__more"><a href="?vista=pagos" data-view="pagos">Ver y anotar pagos</a></p>
+        </section>
+        <section aria-labelledby="progress-title">
+          <h2 class="section-title" id="progress-title">Cómo vas</h2>
+          <div class="goals" id="goals"></div>
+        </section>
+      </div>
+
+      <!-- Pagos: facturas, cuotas y lo que haya que pagar -->
+      <section class="bills" id="pagos" data-view-panel="pagos" hidden aria-labelledby="pagos-title">
+        <h2 id="pagos-title" class="sr-only">Pagos</h2>
+
+        <h3 class="section-title">Por pagar</h3>
+        <div class="dues" id="bills-pending"></div>
+
+        <h3 class="section-title">Anotar algo por pagar</h3>
+        <form class="wallet__form" id="bill-form">
+          <label class="wallet__field">¿Qué es? <input type="text" name="name" maxlength="60" autocomplete="off" placeholder="Luz, arriendo, cuota de la moto…" required></label>
+          <fieldset class="picks">
+            <legend>Tipo</legend>
+            <div class="picks__list" id="bill-kinds"></div>
+          </fieldset>
+          <div class="wallet__more">
+            <label>Valor <input type="text" name="amount" inputmode="numeric" autocomplete="off" placeholder="120.000" required data-money></label>
+            <label>Vence el <input type="date" name="due" required></label>
+          </div>
+          <fieldset class="switch" id="bill-repeat">
+            <legend class="sr-only">¿Se repite?</legend>
+            <label><input type="radio" name="repeat" value="once" checked><span>Una sola vez</span></label>
+            <label><input type="radio" name="repeat" value="monthly"><span>Cada mes</span></label>
+          </fieldset>
+          <label class="wallet__field" id="bill-total" hidden>¿Cuántas cuotas faltan? <input type="text" name="total" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Vacío si no tiene fin"></label>
+          <button type="submit" class="btn btn--primary">Guardar</button>
+        </form>
+
+        <div id="bills-all-wrap" hidden>
+          <h3 class="section-title">Mis cuentas</h3>
+          <div class="dues" id="bills-all"></div>
+        </div>
+        <div id="bills-paid-wrap" hidden>
+          <h3 class="section-title">Lo último que pagaste</h3>
+          <div class="dues" id="bills-paid"></div>
+        </div>
+      </section>
+
+      <dialog class="pay" id="pay-dialog" aria-labelledby="pay-title">
+        <form class="wallet__form" id="pay-form">
+          <h2 id="pay-title"></h2>
+          <p class="hint" id="pay-sub"></p>
+          <div class="wallet__more">
+            <label>¿Cuánto pagaste? <input type="text" name="amount" inputmode="numeric" autocomplete="off" required data-money></label>
+            <label>¿Cuándo? <input type="date" name="day" required></label>
+          </div>
+          <label class="pay__wallet"><input type="checkbox" name="wallet" checked> Sumarlo también en Gastos</label>
+          <div class="pay__actions">
+            <button type="button" class="btn btn--plain" id="pay-cancel">Cancelar</button>
+            <button type="submit" class="btn btn--primary">Pagado</button>
+          </div>
+        </form>
+      </dialog>
 
       <!-- La Perla: la plata que llega del negocio, aparte de todo lo demás -->
       <section class="boxes" id="perla" data-view-panel="perla" hidden aria-labelledby="perla-title">

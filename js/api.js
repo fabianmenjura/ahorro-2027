@@ -162,3 +162,49 @@ export async function deleteWallet(id) {
   const { error } = await client.from('wallet_entries').delete().eq('id', id);
   if (error) fail(error, 'No se pudo borrar.');
 }
+
+// ── Pagos: cuentas por pagar y lo que ya se pagó ──
+
+const toBill = (row) => ({ id: row.id, name: row.name, kind: row.kind, amount: Number(row.amount), due: row.due, monthly: row.monthly, total: row.total });
+const toPayment = (row) => ({ id: row.id, billId: row.bill_id, due: row.due, day: row.day, amount: Number(row.amount), walletId: row.wallet_id });
+const BILL_COLUMNS = 'id, name, kind, amount, due, monthly, total';
+const PAYMENT_COLUMNS = 'id, bill_id, due, day, amount, wallet_id';
+
+export async function loadBills() {
+  const [bills, payments] = await Promise.all([
+    client.from('bills').select(BILL_COLUMNS).order('created_at'),
+    client.from('bill_payments').select(PAYMENT_COLUMNS).order('day').order('created_at'),
+  ]);
+  const error = bills.error ?? payments.error;
+  if (error) fail(error, 'No se pudieron cargar tus pagos.');
+  return { bills: bills.data.map(toBill), payments: payments.data.map(toPayment) };
+}
+
+export async function addBill({ name, kind, amount, due, monthly, total }) {
+  const { data, error } = await client.from('bills')
+    .insert({ name, kind, amount, due, monthly, total }).select(BILL_COLUMNS).single();
+  if (error) fail(error, 'No se pudo guardar.');
+  return toBill(data);
+}
+
+export async function updateBill(id, { amount }) {
+  const { error } = await client.from('bills').update({ amount }).eq('id', id);
+  if (error) fail(error, 'No se pudo cambiar el valor.');
+}
+
+export async function deleteBill(id) {
+  const { error } = await client.from('bills').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo borrar.');
+}
+
+export async function addPayment({ billId, due, day, amount, walletId }) {
+  const { data, error } = await client.from('bill_payments')
+    .insert({ bill_id: billId, due, day, amount, wallet_id: walletId }).select(PAYMENT_COLUMNS).single();
+  if (error) fail(error, 'No se pudo guardar el pago.');
+  return toPayment(data);
+}
+
+export async function deletePayment(id) {
+  const { error } = await client.from('bill_payments').delete().eq('id', id);
+  if (error) fail(error, 'No se pudo deshacer el pago.');
+}

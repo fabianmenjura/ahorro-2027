@@ -8,6 +8,7 @@ import {
   boxBalanceAt, parseRate, summarizeBoxes, summarizeIncome,
   TAXI_GOAL, TAXI_MONTHS, buildTaxiYear, splitMonth,
   shiftMonth, summarizeWallet,
+  addMonths, savingsReminder, summarizeBills,
 } from '../js/calc.js';
 
 const days = buildYear();
@@ -208,4 +209,46 @@ test('Gastos: hoy, el mes, en qué se va y los días', () => {
 test('shiftMonth cruza el año', () => {
   assert.equal(shiftMonth('2026-12-01', 1), '2027-01-01');
   assert.equal(shiftMonth('2027-01-01', -1), '2026-12-01');
+});
+
+test('addMonths conserva el día y se acomoda a los meses cortos', () => {
+  assert.equal(addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(addMonths('2027-01-31', 2), '2027-03-31');
+  assert.equal(addMonths('2026-12-05', 1), '2027-01-05');
+});
+
+test('Pagos: lo vencido, lo de esta semana, los 30 días y lo pagado', () => {
+  const bills = [
+    { id: 'luz', name: 'Luz', amount: 100_000, due: '2027-01-10', monthly: true, total: null },
+    { id: 'moto', name: 'Moto', amount: 200_000, due: '2027-01-20', monthly: true, total: 3 },
+    { id: 'multa', name: 'Multa', amount: 50_000, due: '2027-06-01', monthly: false, total: null },
+  ];
+  const payments = [{ billId: 'luz', due: '2027-01-10', day: '2027-03-01', amount: 95_000 }];
+  const s = summarizeBills(bills, payments, '2027-03-08');
+  assert.deepEqual(s.pending.map((p) => [p.bill.id, p.due, p.number]), [
+    ['moto', '2027-01-20', 1], ['luz', '2027-02-10', 2], ['moto', '2027-02-20', 2],
+    ['luz', '2027-03-10', 3], ['moto', '2027-03-20', 3], ['multa', '2027-06-01', 1],
+  ]);
+  assert.deepEqual(s.late, { count: 3, total: 500_000 });
+  assert.deepEqual(s.soon, { count: 1, total: 100_000 });
+  assert.deepEqual(s.next30, { count: 2, total: 300_000 });
+  assert.deepEqual(s.paidThisMonth, { count: 1, total: 95_000 });
+});
+
+test('Pagos: lo que vence hoy no está vencido, y una cuenta terminada no pide más', () => {
+  const bill = { id: 'a', amount: 10, due: '2027-03-08', monthly: false, total: null };
+  assert.equal(summarizeBills([bill], [], '2027-03-08').late.count, 0);
+  assert.equal(summarizeBills([bill], [], '2027-03-08').soon.count, 1);
+  assert.deepEqual(summarizeBills([bill], [{ billId: 'a', due: '2027-03-08', day: '2027-03-08', amount: 10 }], '2027-03-08').pending, []);
+});
+
+test('Recordatorio del ahorro: los días sin marcar, el de hoy y el primero del año', () => {
+  const days = buildYear();
+  const entries = entriesOf([['2027-01-01', { amount: 160_000, done: true }]]);
+  const s = savingsReminder(days, entries, '2027-01-03');
+  assert.deepEqual(s.late, { count: 1, total: 160_000 });
+  assert.deepEqual(s.next, { iso: '2027-01-03', days: 0, amount: 120_000 });
+  assert.equal(savingsReminder(days, new Map(), '2026-12-30').next.days, 2);
+  assert.equal(savingsReminder(days, new Map(), '2026-12-01').next, null);
+  assert.equal(savingsReminder(days, entries, '2027-01-01').next, null);
 });

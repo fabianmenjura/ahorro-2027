@@ -383,3 +383,65 @@ export function shiftMonth(monthIso, step) {
   const [y, m] = monthIso.split('-').map(Number);
   return isoOf(new Date(Date.UTC(y, m - 1 + step, 1)));
 }
+
+// ── Pagos: facturas, cuotas y demás cosas por pagar ──
+
+export const BILL_KINDS = Object.freeze(['Factura', 'Cuota', 'Arriendo', 'Suscripción', 'Otro']);
+export const SOON_DAYS = 7;
+export const HORIZON_DAYS = 30;
+
+/** El mismo día `n` meses después; si ese mes es más corto, su último día (31 ene → 28 feb → 31 mar). */
+export function addMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate();
+  return isoOf(new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))));
+}
+
+/**
+ * bills: [{ id, name, kind, amount, due, monthly, total }]: `due` es el primer
+ * vencimiento y `total` cuántas cuotas son (null = una sola vez, o sin fin si
+ * es mensual). payments: [{ billId, due, day, amount }]: `due` dice cuál cuota pagó.
+ *
+ * Los vencimientos no se guardan: salen de la cuenta. `pending` trae todo lo
+ * vencido, lo de los próximos 30 días y, si no hay, el siguiente de cada cuenta.
+ */
+export function summarizeBills(bills, payments, todayIso) {
+  const paid = new Set(payments.map((p) => `${p.billId}|${p.due}`));
+  const pending = [];
+  for (const bill of bills) {
+    const count = bill.monthly ? bill.total ?? Infinity : 1;
+    let hasNext = false;
+    for (let n = 0; n < count; n += 1) {
+      const due = addMonths(bill.due, n);
+      const days = daysBetween(todayIso, due);
+      if (days > HORIZON_DAYS && hasNext) break;
+      if (paid.has(`${bill.id}|${due}`)) continue;
+      pending.push({ bill, due, days, number: n + 1, amount: bill.amount });
+      if (days > 0) hasNext = true;
+    }
+  }
+  pending.sort((a, b) => a.due.localeCompare(b.due) || b.amount - a.amount);
+
+  const sum = (list) => ({ count: list.length, total: list.reduce((acc, i) => acc + i.amount, 0) });
+  return {
+    pending,
+    late: sum(pending.filter((p) => p.days < 0)),
+    soon: sum(pending.filter((p) => p.days >= 0 && p.days <= SOON_DAYS)),
+    next30: sum(pending.filter((p) => p.days >= 0 && p.days <= HORIZON_DAYS)),
+    paidThisMonth: sum(payments.filter((p) => p.day.slice(0, 7) === todayIso.slice(0, 7))),
+  };
+}
+
+/** Lo que un ahorro por días tiene pendiente: los días que se pasaron sin marcar y el que toca. */
+export function savingsReminder(days, entries, todayIso) {
+  const left = (day) => Math.max(day.quota - entryOf(entries, day.iso).amount, 0);
+  const open = (day) => !entryOf(entries, day.iso).done;
+  const late = days.filter((d) => d.iso < todayIso && open(d));
+  const start = daysBetween(todayIso, days[0].iso);
+  // Antes de que empiece el año, el primer día avisa desde una semana antes.
+  const next = start > 0 && start <= SOON_DAYS ? days[0] : days.find((d) => d.iso === todayIso);
+  return {
+    late: { count: late.length, total: late.reduce((acc, d) => acc + left(d), 0) },
+    next: next && open(next) ? { iso: next.iso, days: daysBetween(todayIso, next.iso), amount: left(next) } : null,
+  };
+}
